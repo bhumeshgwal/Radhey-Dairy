@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSS | Govt. College Aron</title>
+    <link rel="stylesheet" href="design.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="wheel-overlay">
+        <svg viewBox="0 0 100 100" class="nss-wheel">
+            <circle cx="50" cy="50" r="45" stroke="#003399" stroke-width="2" fill="none" />
+            <circle cx="50" cy="50" r="8" fill="#FF2E2E" />
+            <g stroke="#FF2E2E" stroke-width="4">
+                <line x1="50" y1="5" x2="50" y2="95" />
+                <line x1="5" y1="50" x2="95" y2="50" />
+                <line x1="18" y1="18" x2="82" y2="82" />
+                <line x1="18" y1="82" x2="82" y2="18" />
+            </g>
+        </svg>
+    </div>
+
+    <nav id="navbar">
+        <div class="logo">NSS ARON</div>
+        <ul>
+            <li><a href="#home">Home</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#activities">Activities</a></li>
+            <li><a href="#join" class="btn-join">Join Now</a></li>
+        </ul>
+    </nav>
+
+    <header id="home">
+        <div class="hero-content">
+            <span class="motto">"NOT ME, BUT YOU"</span>
+            <h1>National Service Scheme</h1>
+            <h2>Govt. College Aron</h2>
+            <p>Empowering youth through community service and social leadership.</p>
+            <a href="#about" class="cta-main">Explore Our Work</a>
+        </div>
+    </header>
+
+    <section id="about">
+        <div class="container">
+            <h3>About Our Unit</h3>
+            <p>The NSS unit at Govt. College Aron is dedicated to developing the personality of students through community service. We believe in the democratic living and selfless service.</p>
+        </div>
+    </section>
+
+    <script>
+        // Change navbar background on scroll
+        window.addEventListener('scroll', function() {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('nav-scrolled');
+            } else {
+                nav.classList.remove('nav-scrolled');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Montserrat', sans-serif;
+    line-height: 1.6;
+    color: #333;
+    background-color: #f4f7f6;
+    overflow-x: hidden;
+}
+
+/* --- Spinning Wheel Background --- */
+.wheel-overlay {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: -1;
+    opacity: 0.08; /* Very subtle so text remains readable */
+}
+
+.nss-wheel {
+    width: 800px;
+    height: 800px;
+    animation: rotateWheel 30s linear infinite;
+}
+
+@keyframes rotateWheel {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* --- Navigation --- */
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 10%;
+    position: fixed;
+    width: 100%;
+    transition: 0.4s;
+    z-index: 1000;
+}
+
+.nav-scrolled {
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    padding: 10px 10%;
+}
+
+nav .logo {
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: #003399; /* NSS Blue */
+}
+
+nav ul {
+    display: flex;
+    list-style: none;
+}
+
+nav ul li {
+    margin-left: 25px;
+}
+
+nav ul li a {
+    text-decoration: none;
+    color: #333;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+nav ul li a:hover {
+    color: #FF2E2E; /* NSS Red */
+}
+
+.btn-join {
+    background: #FF2E2E;
+    color: #fff !important;
+    padding: 8px 20px;
+    border-radius: 5px;
+}
+
+/* --- Hero Section --- */
+header {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 20px;
+}
+
+.motto {
+    display: block;
+    color: #FF2E2E;
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+}
+
+header h1 {
+    font-size: 3.5rem;
+    color: #003399;
+    margin-bottom: 5px;
+}
+
+header h2 {
+    font-size: 1.8rem;
+    margin-bottom: 20px;
+    color: #555;
+}
+
+.cta-main {
+    display: inline-block;
+    margin-top: 30px;
+    padding: 15px 40px;
+    background: #003399;
+    color: white;
+    text-decoration: none;
+    border-radius: 50px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.cta-main:hover {
+    background: #FF2E2E;
+    transform: translateY(-3px);
+}
+
+/* --- Content Sections --- */
+section {
+    padding: 100px 10%;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.8);
+}
+
+.container h3 {
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    color: #003399;
+}

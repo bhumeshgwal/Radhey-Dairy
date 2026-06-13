@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScrollLog | Brutalist Manhwa Tracker</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Bebas Neue"', 'cursive'],
+                        sans: ['"Space Grotesk"', 'sans-serif'],
+                    },
+                    colors: {
+                        base: '#fafaf8',
+                        ink: '#111111',
+                    },
+                    borderWidth: {
+                        brutal: '1.5px',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --accent: #E63946; /* Default Red */
+            --accent-rgb: 230, 57, 70;
+        }
+
+        body {
+            background-color: theme('colors.base');
+            color: theme('colors.ink');
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Brutalist Structural Utilities */
+        .rule-all { border: 1.5px solid theme('colors.ink'); }
+        .rule-b { border-bottom: 1.5px solid theme('colors.ink'); }
+        .rule-r { border-right: 1.5px solid theme('colors.ink'); }
+        .rule-t { border-top: 1.5px solid theme('colors.ink'); }
+        .rule-l { border-left: 1.5px solid theme('colors.ink'); }
+
+        /* Typography Specifics */
+        .label-text {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #666;
+        }
+
+        .rank-number {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 80px;
+            line-height: 0.8;
+            color: theme('colors.ink');
+        }
+
+        /* Accent & Interaction Styles */
+        .text-accent { color: var(--accent); }
+        .bg-accent { background-color: var(--accent); }
+        .border-accent { border-color: var(--accent); }
+        
+        .hover-accent-bg:hover {
+            background-color: rgba(var(--accent-rgb), 0.08);
+        }
+
+        /* Glass Panels */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1.5px solid theme('colors.ink');
+            border-radius: 0;
+        }
+
+        /* Custom Scrollbar to fit aesthetic */
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: theme('colors.base'); border-left: 1.5px solid theme('colors.ink'); }
+        ::-webkit-scrollbar-thumb { background: theme('colors.ink'); }
+
+        /* Drag & Drop */
+        .dragging {
+            border: 1.5px dashed theme('colors.ink') !important;
+            opacity: 0.5;
+            background: theme('colors.base');
+        }
+
+        /* Remove default outlines, use accent border instead */
+        input:focus, button:focus {
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Data ---
+        const THEMES = [
+            { id: 'default', color: '#E63946', rgb: '230, 57, 70' }, // Red
+            { id: 'forest', color: '#2D6A4F', rgb: '45, 106, 79' },  // Green
+            { id: 'navy', color: '#1B3A6B', rgb: '27, 58, 107' },    // Navy
+            { id: 'rust', color: '#C1440E', rgb: '193, 68, 14' },    // Rust
+            { id: 'grape', color: '#4A1486', rgb: '74, 20, 134' }    // Purple
+        ];
+
+        const INITIAL_DATA = [
+            { id: 'm1', rank: 1, title: "OMNISCIENT READER'S VIEWPOINT", author: "Sing Shong, Sleepy-C", chapter: 201, status: "ONGOING", cover: "https://images.unsplash.com/photo-1604147706283-d7119b5b822c?auto=format&fit=crop&q=80&w=400&h=600", tags: ['ACTION', 'FANTASY'] },
+            { id: 'm2', rank: 2, title: "SOLO LEVELING", author: "Chugong, DUBU", chapter: 179, status: "COMPLETED", cover: "https://images.unsplash.com/photo-1618331835717-801e976710b2?auto=format&fit=crop&q=80&w=400&h=600", tags: ['ACTION', 'SYSTEM'] },
+            { id: 'm3', rank: 3, title: "THE BEGINNING AFTER THE END", author: "TurtleMe, Fuyuki23", chapter: 185, status: "HIATUS", cover: "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&q=80&w=400&h=600", tags: ['FANTASY', 'ISEKAI'] },
+            { id: 'm4', rank: 4, title: "RETURN OF THE MOUNT HUA SECT", author: "Biga, LICO", chapter: 115, status: "ONGOING", cover: "https://images.unsplash.com/photo-1578589318433-39b5a169e431?auto=format&fit=crop&q=80&w=400&h=600", tags: ['MARTIAL ARTS', 'COMEDY'] },
+            { id: 'm5', rank: 5, title: "TOWER OF GOD", author: "SIU", chapter: 602, status: "ONGOING", cover: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&q=80&w=400&h=600", tags: ['FANTASY', 'DRAMA'] },
+            { id: 'm6', rank: 6, title: "BASTARD", author: "Carnby Kim, Youngchan Hwang", chapter: 94, status: "COMPLETED", cover: "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?auto=format&fit=crop&q=80&w=400&h=600", tags: ['THRILLER', 'PSYCHOLOGICAL'] },
+            { id: 'm7', rank: 7, title: "ELECEED", author: "Jeho Son, ZHENA", chapter: 289, status: "ONGOING", cover: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&q=80&w=400&h=600", tags: ['ACTION', 'COMEDY'] },
+        ];
+
+        // --- Icons (using Lucide injected via script, accessed via i tags for simplicity in Babel/standalone) ---
+        const IconSearch = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>;
+        const IconArrowRight = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>;
+        const IconFilter = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>;
+        const IconGrid = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>;
+
+        // --- Main Component ---
+        const App = () => {
+            const [theme, setTheme] = useState(THEMES[0]);
+            const [list, setList] = useState(INITIAL_DATA);
+            const [draggedIndex, setDraggedIndex] = useState(null);
+            const [activeFilter, setActiveFilter] = useState('ALL');
+
+            // Apply theme to CSS variables
+            useEffect(() => {
+                document.documentElement.style.setProperty('--accent', theme.color);
+                document.documentElement.style.setProperty('--accent-rgb', theme.rgb);
+            }, [theme]);
+
+            // Drag and Drop Logic
+            const onDragStart = (e, index) => {
+                setDraggedIndex(index);
+                // Required for Firefox
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', index);
+            };
+
+            const onDragOver = (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+            };
+
+            const onDrop = (e, dropIndex) => {
+                e.preventDefault();
+                if (draggedIndex === null || draggedIndex === dropIndex) return;
+
+                const newList = [...list];
+                const draggedItem = newList[draggedIndex];
+                
+                newList.splice(draggedIndex, 1);
+                newList.splice(dropIndex, 0, draggedItem);
+                
+                // Recalculate ranks based on new array order
+                const reorderedList = newList.map((item, i) => ({ ...item, rank: i + 1 }));
+                setList(reorderedList);
+                setDraggedIndex(null);
+            };
+
+            const onDragEnd = () => {
+                setDraggedIndex(null);
+            };
+
+            const filteredList = activeFilter === 'ALL' ? list : list.filter(item => item.status === activeFilter);
+
+            return (
+                <div className="min-h-screen flex flex-col font-sans max-w-[1600px] mx-auto border-x-brutal border-ink bg-base">
+                    {/* TOP ACCENT LINE */}
+                    <div className="h-1 w-full bg-accent transition-colors duration-300"></div>
+
+                    {/* HEADER */}
+                    <header className="bg-ink text-white rule-b flex justify-between items-center px-6 py-4 sticky top-0 z-50">
+                        <div className="flex items-center gap-4">
+                            <IconGrid />
+                            <h1 className="font-display text-4xl tracking-wider pt-1 m-0 leading-none">SCROLL LOG.</h1>
+                        </div>
+                        
+                        <div className="flex items-center gap-6">
+                            <span className="label-text text-gray-400">THEME</span>
+                            <div className="flex gap-2">
+                                {THEMES.map(t => (
+                                    <button 
+                                        key={t.id}
+                                        onClick={() => setTheme(t)}
+                                        className={`w-6 h-6 border-brutal border-white transition-transform ${theme.id === t.id ? 'scale-110 ring-1 ring-white ring-offset-2 ring-offset-ink' : 'opacity-50 hover:opacity-100'}`}
+                                        style={{ backgroundColor: t.color }}
+                                        aria-label={`Set theme to ${t.id}`}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* MAIN LAYOUT */}
+                    <main className="flex-1 flex flex-col md:flex-row">
+                        
+                        {/* LEFT COLUMN - MAIN LIST (70%) */}
+                        <div className="w-full md:w-[70%] md:rule-r flex flex-col">
+                            
+                            {/* HERO SECTION - CONTINUE READING */}
+                            <div className="relative p-8 rule-b bg-[url('https://images.unsplash.com/photo-1558244402-286dd748c593?auto=format&fit=crop&q=80&w=1200&h=400')] bg-cover bg-center h-[320px] flex items-end">
+                                {/* Brutalist Glass Panel */}
+                                <div className="glass-panel p-6 max-w-xl w-full flex flex-col gap-4 relative z-10">
+                                    <div className="flex justify-between items-center">
+                                        <span className="label-text text-accent font-bold px-2 py-1 rule-all border-accent bg-base/50">CONTINUE READING</span>
+                                        <span className="font-mono text-sm">CH. 201 / ???</span>
+                                    </div>
+                                    <div>
+                                        <h2 className="font-display text-5xl leading-[0.9] text-ink mb-1">OMNISCIENT READER'S VIEWPOINT</h2>
+                                        <p className="text-sm font-medium text-ink/80">Sing Shong, Sleepy-C</p>
+                                    </div>
+                                    <button className="rule-all bg-accent text-white font-display text-2xl py-2 px-6 hover:bg-ink hover:text-white transition-colors self-start mt-2 flex items-center gap-2">
+                                        RESUME <IconArrowRight />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* LIST HEADER */}
+                            <div className="flex items-center rule-b bg-base sticky top-[66px] z-40">
+                                <div className="w-24 md:w-32 py-3 text-center rule-r label-text bg-ink text-white">RANK</div>
+                                <div className="flex-1 px-6 py-3 label-text">TITLE & METADATA</div>
+                                <div className="hidden md:block w-32 py-3 text-center rule-l label-text">STATUS</div>
+                            </div>
+
+                            {/* MANHWA LIST */}
+                            <div className="flex flex-col pb-20">
+                                {filteredList.map((item, index) => (
+                                    <div 
+                                        key={item.id}
+                                        draggable
+                                        onDragStart={(e) => onDragStart(e, index)}
+                                        onDragOver={onDragOver}
+                                        onDrop={(e) => onDrop(e, index)}
+                                        onDragEnd={onDragEnd}
+                                        className={`flex items-stretch rule-b bg-base transition-colors duration-150 group cursor-move
+                                            ${draggedIndex === index ? 'dragging' : 'hover-accent-bg'}`}
+                                    >
+                                        {/* Rank Number Area */}
+                                        <div className="w-24 md:w-32 rule-r flex flex-col items-center justify-center py-6 bg-white group-hover:bg-transparent transition-colors">
+                                            <span className="label-text mb-2 text-gray-400">NO.</span>
+                                            <span className="rank-number">{item.rank}</span>
+                                        </div>
+
+                                        {/* Content Area */}
+                                        <div className="flex-1 flex flex-col sm:flex-row p-4 sm:p-6 gap-6 items-start sm:items-center">
+                                            {/* Thumbnail (Brutalist style: hard borders, monochrome filter optionally) */}
+                                            <div className="w-20 h-28 sm:w-24 sm:h-36 shrink-0 rule-all p-1 bg-white">
+                                                <img src={item.cover} alt={item.title} className="w-full h-full object-cover grayscale-[20%] contrast-125" />
+                                            </div>
+
+                                            {/* Details */}
+                                            <div className="flex-1 flex flex-col h-full justify-between">
+                                                <div>
+                                                    <h3 className="font-display text-3xl sm:text-4xl leading-none mb-2 group-hover:text-accent transition-colors">{item.title}</h3>
+                                                    <p className="text-sm font-medium mb-4">{item.author}</p>
+                                                </div>
+                                                
+                                                <div className="flex flex-wrap items-center gap-3">
+                                                    <span className="text-xs font-mono bg-ink text-white px-2 py-1">CH. {item.chapter}</span>
+                                                    {item.tags.map(tag => (
+                                                        <span key={tag} className="label-text border-brutal border-ink px-2 py-1">{tag}</span>
+                                                    ))}
+                                                    <span className="md:hidden label-text text-accent font-bold ml-auto">{item.status}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Status Area (Desktop) */}
+                                        <div className="hidden md:flex w-32 rule-l flex-col items-center justify-center p-4 bg-white group-hover:bg-transparent transition-colors">
+                                            <div className="w-3 h-3 rounded-none rule-all mb-3" style={{ backgroundColor: item.status === 'ONGOING' ? 'var(--accent)' : item.status === 'COMPLETED' ? theme.color : '#111' }}></div>
+                                            <span className="label-text text-center font-bold">{item.status}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                                {filteredList.length === 0 && (
+                                    <div className="p-12 text-center font-mono text-sm">NO ENTRIES FOUND.</div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* RIGHT COLUMN - SIDEBAR (30%) */}
+                        <div className="w-full md:w-[30%] flex flex-col bg-white">
+                            
+                            {/* SEARCH PANEL */}
+                            <div className="p-6 rule-b flex flex-col gap-4">
+                                <span className="label-text">DATABASE QUERY</span>
+                                <div className="relative">
+                                    <input 
+                                        type="text" 
+                                        placeholder="SEARCH TITLES, AUTHORS..." 
+                                        className="w-full glass-panel p-4 pl-12 font-mono text-sm placeholder-gray-500 focus:border-accent focus:bg-base transition-colors"
+                                    />
+                                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink">
+                                        <IconSearch />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* STATS PANEL */}
+                            <div className="rule-b grid grid-cols-2">
+                                <div className="p-6 rule-r flex flex-col justify-between aspect-square">
+                                    <span className="label-text">TOTAL ENTRIES</span>
+                                    <span className="font-display text-7xl leading-none">{list.length}</span>
+                                </div>
+                                <div className="p-6 flex flex-col justify-between aspect-square">
+                                    <span className="label-text">CH. READ</span>
+                                    <span className="font-display text-7xl leading-none text-accent">1,4k</span>
+                                </div>
+                            </div>
+
+                            {/* STATUS FILTER */}
+                            <div className="p-6 rule-b flex flex-col gap-4">
+                                <div className="flex items-center gap-2 label-text mb-2">
+                                    <IconFilter /> <span>FILTER BY STATUS</span>
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                    {['ALL', 'ONGOING', 'COMPLETED', 'HIATUS'].map(status => (
+                                        <button 
+                                            key={status}
+                                            onClick={() => setActiveFilter(status)}
+                                            className={`text-left p-3 rule-all font-mono text-sm transition-all flex justify-between items-center
+                                                ${activeFilter === status ? 'glass-panel border-accent text-ink before:content-["■"] before:text-accent before:mr-2' : 'hover-accent-bg text-gray-600'}`}
+                                        >
+                                            {status}
+                                            <span className="label-text opacity-50">
+                                                {status === 'ALL' ? list.length : list.filter(i => i.status === status).length}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* MOOD / GENRE TAGS */}
+                            <div className="p-6 flex-1 flex flex-col gap-4 bg-base">
+                                <span className="label-text">QUICK TAGS</span>
+                                <div className="flex flex-wrap gap-2">
+                                    {['ACTION', 'FANTASY', 'SYSTEM', 'ROMANCE', 'MURIM', 'THRILLER', 'REGRESSION'].map(tag => (
+                                        <span key={tag} className="label-text rule-all px-3 py-2 bg-white hover-accent-bg cursor-pointer transition-colors">
+                                            {tag}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* FOOTER AREA IN SIDEBAR */}
+                            <div className="p-4 rule-t bg-ink text-white text-xs font-mono text-center">
+                                SCROLLLOG. V1.0.0 // SYS.ONLINE
+                            </div>
+
+                        </div>
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

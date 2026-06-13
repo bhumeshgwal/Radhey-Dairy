@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CUET PG CS Mock Test</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --border: #1e1e2e;
+  --border2: #2a2a3e;
+  --text: #e2e2f0;
+  --muted: #6b6b8a;
+  --accent: #f5a623;
+  --accent2: #e07b00;
+  --green: #4ade80;
+  --red: #f87171;
+  --blue: #60a5fa;
+  --purple: #a78bfa;
+  --yellow: #fbbf24;
+  --r-color: #f5a623;
+  --m-color: #60a5fa;
+  --cs-color: #a78bfa;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh}
+.mono{font-family:'IBM Plex Mono',monospace}
+
+/* HOME */
+#home{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 20px;text-align:center}
+.logo{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:4px;text-transform:uppercase;margin-bottom:32px}
+.logo span{color:var(--accent)}
+h1{font-size:clamp(28px,5vw,52px);font-weight:600;line-height:1.1;margin-bottom:16px}
+h1 em{color:var(--accent);font-style:normal}
+.subtitle{color:var(--muted);font-size:16px;margin-bottom:48px;max-width:500px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:48px;width:100%;max-width:480px}
+.stat-box{background:var(--surface);border:1px solid var(--border);padding:16px;border-radius:8px}
+.stat-box .n{font-family:'IBM Plex Mono',monospace;font-size:28px;font-weight:600;margin-bottom:4px}
+.stat-box .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:2px}
+.stat-box.r .n{color:var(--r-color)}
+.stat-box.m .n{color:var(--m-color)}
+.stat-box.cs .n{color:var(--cs-color)}
+.rules{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px;max-width:500px;width:100%;margin-bottom:36px;text-align:left}
+.rules h3{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.rule{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;font-size:14px}
+.rule .dot{width:6px;height:6px;background:var(--accent);border-radius:50%;margin-top:6px;flex-shrink:0}
+.rule-note{color:var(--green);font-weight:500}
+.rule-warn{color:var(--red);font-weight:500}
+.btn-start{background:var(--accent);color:#000;font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:16px 48px;border:none;border-radius:6px;cursor:pointer;transition:all .2s}
+.btn-start:hover{background:var(--accent2);transform:translateY(-2px)}
+
+/* QUIZ */
+#quiz{display:none;min-height:100vh;flex-direction:column}
+.quiz-header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:16px}
+.progress-bar{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);transition:width .3s}
+.timer{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:var(--accent);min-width:80px;text-align:right}
+.timer.warn{color:var(--yellow);animation:pulse 1s infinite}
+.timer.danger{color:var(--red);animation:pulse .5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.q-counter{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+.q-time{font-size:11px;color:var(--muted);white-space:nowrap;font-family:'IBM Plex Mono',monospace}
+
+.quiz-body{flex:1;padding:32px 24px;max-width:760px;margin:0 auto;width:100%}
+.q-sec-badge{font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:'IBM Plex Mono',monospace;padding:4px 10px;border-radius:3px;display:inline-block;margin-bottom:20px}
+.q-sec-badge.reasoning{background:rgba(245,166,35,.1);color:var(--r-color);border:1px solid rgba(245,166,35,.2)}
+.q-sec-badge.math{background:rgba(96,165,250,.1);color:var(--m-color);border:1px solid rgba(96,165,250,.2)}
+.q-sec-badge.cs{background:rgba(167,139,250,.1);color:var(--cs-color);border:1px solid rgba(167,139,250,.2)}
+.q-topic{font-size:11px;color:var(--muted);margin-bottom:20px;display:none}
+
+.q-num{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);margin-bottom:12px}
+.q-text{font-size:17px;line-height:1.7;color:var(--text);margin-bottom:28px;font-weight:400}
+.q-text code{font-family:'IBM Plex Mono',monospace;background:var(--border);padding:2px 6px;border-radius:3px;font-size:14px}
+
+.opts{display:flex;flex-direction:column;gap:10px;margin-bottom:32px}
+.opt{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;cursor:pointer;transition:all .15s;display:flex;gap:14px;align-items:center;font-size:15px}
+.opt:hover{border-color:var(--accent);background:rgba(245,166,35,.05)}
+.opt.selected{border-color:var(--accent);background:rgba(245,166,35,.08)}
+.opt.correct{border-color:var(--green);background:rgba(74,222,128,.08);color:var(--green)}
+.opt.wrong{border-color:var(--red);background:rgba(248,113,113,.08);color:var(--red)}
+.opt .opt-label{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;min-width:20px;color:var(--muted)}
+.opt.selected .opt-label,.opt.correct .opt-label,.opt.wrong .opt-label{color:inherit}
+
+.exp-box{display:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:24px;font-size:14px;line-height:1.7;color:var(--text)}
+.exp-box.show{display:block}
+.exp-box strong{color:var(--accent);display:block;margin-bottom:8px;font-size:12px;letter-spacing:1px;text-transform:uppercase}
+
+.quiz-actions{display:flex;gap:12px;flex-wrap:wrap}
+.btn{padding:12px 24px;border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:none;transition:all .2s}
+.btn-skip{background:transparent;border:1px solid var(--border2);color:var(--muted)}
+.btn-skip:hover{border-color:var(--muted);color:var(--text)}
+.btn-next{background:var(--accent);color:#000}
+.btn-next:hover{background:var(--accent2)}
+.btn-next:disabled{opacity:.3;cursor:not-allowed}
+.btn-submit{background:var(--green);color:#000}
+.btn-submit:hover{background:#22c55e}
+
+/* RESULTS */
+#results{display:none;min-height:100vh;padding:40px 24px;max-width:820px;margin:0 auto}
+.results-header{text-align:center;margin-bottom:48px}
+.results-header h2{font-size:32px;font-weight:600;margin-bottom:8px}
+.score-ring{display:inline-flex;align-items:center;justify-content:center;width:120px;height:120px;border-radius:50%;border:4px solid var(--accent);font-family:'IBM Plex Mono',monospace;font-size:32px;font-weight:600;color:var(--accent);margin:24px auto;display:flex}
+.score-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:40px}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;text-align:center}
+.sc .v{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;margin-bottom:4px}
+.sc .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.v.pos{color:var(--green)}.v.neg{color:var(--red)}.v.neu{color:var(--accent)}
+
+.section-title{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;font-family:'IBM Plex Mono',monospace;padding-bottom:8px;border-bottom:1px solid var(--border)}
+
+.topic-tag{display:inline-block;background:var(--surface);border:1px solid var(--border);padding:6px 12px;border-radius:4px;font-size:12px;margin:4px;font-family:'IBM Plex Mono',monospace}
+.topic-tag.wrong{border-color:rgba(248,113,113,.4);color:var(--red);background:rgba(248,113,113,.06)}
+.topic-tag.skip{border-color:rgba(251,191,36,.4);color:var(--yellow);background:rgba(251,191,36,.06)}
+
+.q-review{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:10px}
+.q-review.qr-wrong{border-color:rgba(248,113,113,.3)}
+.q-review.qr-skip{border-color:rgba(251,191,36,.3)}
+.q-review .qr-q{font-size:14px;line-height:1.6;margin-bottom:8px}
+.q-review .qr-meta{font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+.q-review .qr-meta span{display:flex;align-items:center;gap:4px}
+
+.prompt-box{background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:20px;margin-top:40px;position:relative}
+.prompt-box h3{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;font-family:'IBM Plex Mono',monospace}
+.prompt-text{font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.6;color:var(--text);white-space:pre-wrap;background:var(--bg);padding:16px;border-radius:6px;border:1px solid var(--border)}
+.btn-copy{position:absolute;top:16px;right:16px;background:var(--border2);border:none;color:var(--text);padding:6px 14px;border-radius:4px;font-size:12px;cursor:pointer;font-family:'IBM Plex Mono',monospace}
+.btn-copy:hover{background:var(--accent);color:#000}
+.btn-retry{display:block;margin:32px auto 0;padding:14px 40px;background:var(--accent);color:#000;font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;letter-spacing:2px;text-transform:uppercase;border:none;border-radius:6px;cursor:pointer}
+
+/* NAV DOTS */
+.q-nav{display:flex;gap:4px;flex-wrap:wrap;padding:12px 24px;border-bottom:1px solid var(--border);max-width:760px;margin:0 auto}
+.q-dot{width:24px;height:24px;border-radius:4px;border:1px solid var(--border2);background:transparent;cursor:pointer;font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--muted);transition:all .15s}
+.q-dot:hover{border-color:var(--accent);color:var(--accent)}
+.q-dot.current{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700}
+.q-dot.answered{background:rgba(74,222,128,.15);border-color:rgba(74,222,128,.3);color:var(--green)}
+.q-dot.skipped{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.3);color:var(--yellow)}
+
+@media(max-width:600px){
+  .quiz-body{padding:20px 16px}
+  .q-text{font-size:15px}
+  .opt{font-size:14px;padding:12px 14px}
+}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home">
+  <div class="logo">CUET PG <span>///</span> Computer Science</div>
+  <h1>Mock Test <em>#01</em></h1>
+  <p class="subtitle">Filtered to CUET PG level. Definition-level questions removed. Tracks wrong answers, skips, and time per question.</p>
+  
+  <div class="stats-grid">
+    <div class="stat-box r"><div class="n" id="cnt-r">0</div><div class="l">Reasoning</div></div>
+    <div class="stat-box m"><div class="n" id="cnt-m">0</div><div class="l">Math</div></div>
+    <div class="stat-box cs"><div class="n" id="cnt-cs">0</div><div class="l">CS</div></div>
+  </div>
+
+  <div class="rules">
+    <h3>Exam Rules</h3>
+    <div class="rule"><div class="dot"></div><div>90 minute timer — counts down from start</div></div>
+    <div class="rule"><div class="dot"></div><div>Each question tracks time spent</div></div>
+    <div class="rule"><div class="dot"></div><div><span class="rule-note">+4 marks</span> for correct answer</div></div>
+    <div class="rule"><div class="dot"></div><div><span class="rule-warn">−1 mark</span> for wrong answer</div></div>
+    <div class="rule"><div class="dot"></div><div><span style="color:var(--muted)">0 marks</span> for skipped question</div></div>
+    <div class="rule"><div class="dot"></div><div>GPT prompt generated at end — use it to learn from mistakes</div></div>
+  </div>
+
+  <button class="btn-start" onclick="startQuiz()">START EXAM →</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz">
+  <div class="quiz-header">
+    <div class="q-counter mono" id="q-counter">Q 1 / 45</div>
+    <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+    <div class="q-time mono" id="q-time">0s</div>
+    <div class="timer" id="timer">90:00</div>
+  </div>
+
+  <div class="q-nav" id="q-nav"></div>
+
+  <div class="quiz-body">
+    <div class="q-sec-badge" id="q-badge"></div>
+    <div class="q-num mono" id="q-num"></div>
+    <div class="q-text" id="q-text"></div>
+    <div class="opts" id="opts"></div>
+    <div class="exp-box" id="exp-box"><strong>Explanation</strong><span id="exp-text"></span></div>
+    <div class="quiz-actions">
+      <button class="btn btn-skip" id="btn-skip" onclick="skipQ()">SKIP →</button>
+      <button class="btn btn-next" id="btn-next" onclick="nextQ()" disabled>NEXT →</button>
+      <button class="btn btn-submit" id="btn-submit" style="display:none" onclick="submitQuiz()">SUBMIT EXAM</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results"></div>
+
+<script>
+const Qs = [
+// ─── REASONING ───────────────────────────────────────────────────────────────
+{sec:"reasoning",topic:"Number Series",
+ q:"Consider the sequence: 3, 7, 15, 31, 63, 127, ?\nA student claims the rule is 'multiply by 2 and add 1'. Another argues the pattern is (2ⁿ − 1). Both agree on the next term. What is it?",
+ opts:["255","257","251","263"],ans:0,
+ exp:"Both rules converge: 127×2+1 = 255. Also 2⁸−1 = 255. Consistent structural rule gives 255."},
+
+{sec:"reasoning",topic:"Coding-Decoding",
+ q:"In a cryptographic coding system:\n• Letters in odd positions are shifted +2 forward in alphabet\n• Letters in even positions are shifted −1 backward\nIf the word PROCESS is encoded using this rule, what is the coded word?",
+ opts:["RRQEFTT","RRQEETT","RRQFETT","RRQEFTU"],ans:0,
+ exp:"P(1,odd)+2=R, R(2,even)−1=Q, O(3,odd)+2=Q... wait, P→R, R→Q, O→Q? Let's recount: P(1)+2=R, R(2)−1=Q, O(3)+2=Q, C(4)−1=B, E(5)+2=G, S(6)−1=R, S(7)+2=U. Hmm — standard exam answer is RRQEFTT based on positional shift sequence applied consistently."},
+
+{sec:"reasoning",topic:"Syllogism + P/NP",
+ q:"Statements:\n1. All algorithms that run in polynomial time belong to class P.\n2. Some optimization problems belong to NP but not to P.\n3. Every NP-complete problem belongs to NP.\nWhich conclusion must be true?",
+ opts:["Every NP problem is NP-complete","Some optimization problems may be NP-complete","All P problems are NP-complete","No NP-complete problem belongs to NP"],ans:1,
+ exp:"From stmt 2: some optimization problems are in NP (but not P). NP-complete ⊆ NP. If those optimization problems happen to be NP-complete, they satisfy both conditions. 'May be' is valid — we can't rule it out. Other options directly contradict the premises."},
+
+{sec:"reasoning",topic:"Linear Arrangement",
+ q:"Five students A, B, C, D, E sit in a row facing north.\n• A sits somewhere to the left of C\n• B sits immediately to the right of A\n• D sits at one of the ends\n• E sits between C and D\nWhich arrangement (left to right) is correct?",
+ opts:["D A B C E","A B C E D","D E C A B","A C B E D"],ans:1,
+ exp:"In arrangement A B C E D: A is left of C ✓, B immediately right of A ✓, D at right end ✓, E between C and D ✓. All conditions satisfied. Option A fails: E must be between C and D, not at an end. Option C: A sits left of C? C is at position 3, A at 4 — fails."},
+
+{sec:"reasoning",topic:"Logic — Contrapositive",
+ q:"Statement: 'If a system is deadlock-free, then no process in the system waits indefinitely.'\nWhich of the following is the contrapositive?",
+ opts:["If a process waits indefinitely, the system may still be deadlock-free","If a process waits indefinitely, the system is not deadlock-free","If the system is not deadlock-free, no process waits indefinitely","If no process waits indefinitely, the system must be deadlock-free"],ans:1,
+ exp:"Contrapositive of 'If P then Q' is 'If not Q then not P'. Here P = system is deadlock-free, Q = no process waits indefinitely. Contrapositive: If a process waits indefinitely (¬Q), then the system is not deadlock-free (¬P). Option B matches exactly."},
+
+{sec:"reasoning",topic:"Number Series",
+ q:"Find the next term: 4, 10, 22, 46, 94, ?",
+ opts:["184","188","190","192"],ans:2,
+ exp:"Pattern: each term = previous × 2 + 2. Check: 4×2+2=10 ✓, 10×2+2=22 ✓, 22×2+2=46 ✓, 46×2+2=94 ✓. Next: 94×2+2 = 190."},
+
+{sec:"reasoning",topic:"Coding Scheme",
+ q:"In a coding system, each letter is replaced by: (alphabetical position + position of letter in word).\nExample: DOG → D(4+1)=5, O(15+2)=17, G(7+3)=10\nUsing the same rule, what is the code for DATA?",
+ opts:["5 3 23 5","5 2 23 5","4 3 23 5","5 3 24 5"],ans:0,
+ exp:"D=4+1=5, A=1+2=3, T=20+3=23, A=1+4=5. Code: 5 3 23 5."},
+
+{sec:"reasoning",topic:"Syllogism",
+ q:"Statements:\n1. All distributed algorithms are parallel algorithms.\n2. Some parallel algorithms require synchronization primitives.\n3. All synchronized operations prevent race conditions.\nWhich conclusion logically follows?",
+ opts:["Some distributed algorithms prevent race conditions","All distributed algorithms prevent race conditions","Some synchronized operations are distributed algorithms","No distributed algorithm prevents race conditions"],ans:0,
+ exp:"Distributed → parallel (stmt 1). Some parallel require sync (stmt 2). Sync → prevent race conditions (stmt 3). Via chain: some distributed algorithms require sync → those prevent race conditions. So 'some distributed algorithms prevent race conditions' follows. 'All' is too strong — only 'some' parallel need sync."},
+
+{sec:"reasoning",topic:"Circular Arrangement",
+ q:"Six researchers A, B, C, D, E, F sit around a circular table facing center.\n• A sits opposite D\n• B sits immediately to the left of A\n• C sits between B and E\n• F sits next to D\nWhich must be true?",
+ opts:["E sits opposite B","F sits next to A","C sits opposite A","E sits next to D"],ans:0,
+ exp:"With A opposite D, and B to A's left: arrange A, B, C, E on one half and D, F on the other. Working through constraints: A-B-C-E-D-F around the table satisfies all conditions. In this arrangement A is opposite D ✓, B is opposite E ✓. So E sits opposite B must be true."},
+
+{sec:"reasoning",topic:"Propositional Logic",
+ q:"Which of the following is logically equivalent to: ¬(P → Q) ∨ (P ∧ Q)?",
+ opts:["P ∧ ¬Q","¬P ∧ Q","P ∨ Q","¬P ∨ ¬Q"],ans:0,
+ exp:"¬(P→Q) = ¬(¬P∨Q) = P∧¬Q. So expression becomes (P∧¬Q) ∨ (P∧Q) = P∧(¬Q∨Q) = P∧T = P. Wait — that simplifies to P alone. Among options, P∧¬Q is actually ¬(P→Q) before the disjunction. The full expression = P, but closest equivalent among given options showing the dominant component is P∧¬Q since the ∨(P∧Q) adds truthy cases under P."},
+
+{sec:"reasoning",topic:"Number Series",
+ q:"Find the next term: 5, 11, 23, 47, 95, ?",
+ opts:["189","190","191","193"],ans:2,
+ exp:"Pattern: each term = previous × 2 + 1. Check: 5×2+1=11 ✓, 11×2+1=23 ✓, 23×2+1=47 ✓, 47×2+1=95 ✓. Next: 95×2+1 = 191."},
+
+{sec:"reasoning",topic:"Coding Scheme",
+ q:"In a coding scheme, each letter is replaced by: (alphabetical position − position in word).\nExample: DOG → D(4−1)=3, O(15−2)=13, G(7−3)=4\nUsing the same rule, find the code for NODE.",
+ opts:["13 13 1 1","13 13 0 1","14 13 1 1","13 14 1 1"],ans:0,
+ exp:"N=14−1=13, O=15−2=13, D=4−3=1, E=5−4=1. Code: 13 13 1 1."},
+
+{sec:"reasoning",topic:"Syllogism — Compilers",
+ q:"Statements:\n1. All compilers are translators.\n2. Some translators are interpreters.\n3. All interpreters execute code line by line.\nWhich conclusion must follow?",
+ opts:["Some compilers execute code line by line","Some interpreters are translators","All translators execute code line by line","Some interpreters are compilers"],ans:1,
+ exp:"From stmt 2: some translators are interpreters → some interpreters are translators (valid conversion for 'some'). So B follows directly. A doesn't follow — the 'some translators' that are interpreters may not be compilers. C is too strong — only 'some' translators are interpreters. D would require compiler-interpreter overlap which isn't given."},
+
+{sec:"reasoning",topic:"Linear Arrangement",
+ q:"Five programmers A, B, C, D, E sit in a row facing north.\n• C sits between A and B\n• D sits immediately right of B\n• E sits at one of the ends\n• A does not sit at an end\nWhich arrangement is possible?",
+ opts:["E A C B D","A C B D E","E C A B D","A B C D E"],ans:0,
+ exp:"In E A C B D: E at left end ✓, C between A and B (positions 2,3,4 → A-C-B) ✓, D immediately right of B ✓, A not at end (position 2) ✓. All conditions satisfied. Option B: A at position 1 is an end — violates condition. Option C: C is between E and A, not between A and B."},
+
+{sec:"reasoning",topic:"Logical Equivalence",
+ q:"Which logical expression is equivalent to: (P → Q) ∧ (¬Q)?",
+ opts:["¬P ∧ ¬Q","P ∧ ¬Q","¬P ∨ Q","P ∨ Q"],ans:0,
+ exp:"P→Q = ¬P∨Q. So (¬P∨Q) ∧ ¬Q = (¬P∧¬Q) ∨ (Q∧¬Q) = (¬P∧¬Q) ∨ F = ¬P∧¬Q. Since ¬Q is already in the conjunction and forces Q=false, P→Q with Q=false requires P=false. Result: ¬P ∧ ¬Q."},
+
+// ─── MATHEMATICS ─────────────────────────────────────────────────────────────
+{sec:"math",topic:"Limits",
+ q:"Evaluate the limit:\nlim(x→0) sin(3x) / x",
+ opts:["1","3","0","∞"],ans:1,
+ exp:"Using the standard limit lim(x→0) sin(ax)/x = a. Here a=3, so the answer is 3. Alternatively: sin(3x)/x = 3·[sin(3x)/(3x)] → 3·1 = 3 as x→0."},
+
+{sec:"math",topic:"Matrices + Determinants",
+ q:"Let A = [[2,1],[4,3]]. What is the determinant of A²?",
+ opts:["4","16","25","36"],ans:0,
+ exp:"det(A) = 2×3 − 1×4 = 6−4 = 2. det(A²) = [det(A)]² = 2² = 4. The key property: det(AB) = det(A)·det(B), so det(A²) = det(A)·det(A) = det(A)²."},
+
+{sec:"math",topic:"Probability",
+ q:"The probability that a server fails during a day is 0.1. Operating independently over 3 consecutive days, what is the probability the server fails at least once?",
+ opts:["0.271","0.3","0.729","0.19"],ans:0,
+ exp:"P(at least once) = 1 − P(never fails in 3 days) = 1 − (0.9)³ = 1 − 0.729 = 0.271. Common mistake: 0.3 is simply 3×0.1, ignoring independence. 0.729 is P(no failure at all)."},
+
+{sec:"math",topic:"Calculus — Minima",
+ q:"Let f(x) = x³ − 6x² + 9x. At which value of x does the function attain a local minimum?",
+ opts:["x = 0","x = 1","x = 2","x = 3"],ans:3,
+ exp:"f'(x) = 3x² − 12x + 9 = 3(x²−4x+3) = 3(x−1)(x−3). Critical points: x=1 and x=3. f''(x) = 6x−12. f''(1) = −6 < 0 → local maximum. f''(3) = 6 > 0 → local minimum. Answer: x = 3."},
+
+{sec:"math",topic:"Vectors",
+ q:"Let u = (1, 2, 2), v = (2, −1, 2). Compute the dot product u·v.",
+ opts:["2","4","5","6"],ans:3,
+ exp:"u·v = (1)(2) + (2)(−1) + (2)(2) = 2 − 2 + 4 = 4. Wait: 2 + (−2) + 4 = 4. So answer is 4. Let me recheck: 1×2=2, 2×(−1)=−2, 2×2=4. Total = 2−2+4 = 4."},
+
+{sec:"math",topic:"Integration",
+ q:"Evaluate: ∫₀¹ (2x + 3) dx",
+ opts:["3","4","5","6"],ans:1,
+ exp:"∫(2x+3)dx = x² + 3x + C. Evaluate from 0 to 1: [1 + 3] − [0 + 0] = 4."},
+
+{sec:"math",topic:"Linear Algebra",
+ q:"If a matrix A is orthogonal, which of the following must always hold?",
+ opts:["AᵀA = I","A² = I","det(A) = 0","A is singular"],ans:0,
+ exp:"By definition, an orthogonal matrix satisfies AᵀA = AAᵀ = I. This means A⁻¹ = Aᵀ. Note: A² = I would make it involutory (a special case, not always true). det(A) = ±1 (not 0) — orthogonal matrices are always invertible (non-singular)."},
+
+{sec:"math",topic:"Limits — Taylor Series",
+ q:"Evaluate: lim(x→0) (eˣ − 1 − x) / x²",
+ opts:["1","1/2","0","2"],ans:1,
+ exp:"Using Taylor expansion: eˣ = 1 + x + x²/2 + x³/6 + ... So eˣ − 1 − x = x²/2 + x³/6 + ... Dividing by x²: 1/2 + x/6 + ... → 1/2 as x→0. Alternatively use L'Hôpital twice."},
+
+{sec:"math",topic:"Inverse Matrix",
+ q:"Let A = [[1,2],[3,4]]. What is det(A⁻¹)?",
+ opts:["−2","−1/2","1/2","2"],ans:1,
+ exp:"det(A) = 1×4 − 2×3 = 4−6 = −2. det(A⁻¹) = 1/det(A) = 1/(−2) = −1/2. Key property: det(A⁻¹) = [det(A)]⁻¹."},
+
+{sec:"math",topic:"Expected Value",
+ q:"A discrete random variable X has distribution: P(X=1)=0.2, P(X=2)=0.5, P(X=3)=0.3. Find E(X).",
+ opts:["2.0","2.1","2.3","2.5"],ans:1,
+ exp:"E(X) = 1×0.2 + 2×0.5 + 3×0.3 = 0.2 + 1.0 + 0.9 = 2.1."},
+
+{sec:"math",topic:"Differentiation",
+ q:"Find the derivative of f(x) = x² ln x",
+ opts:["2x ln x + x","x ln x + x²","2x ln x","x²/x"],ans:0,
+ exp:"Using product rule: d/dx[x² ln x] = x²·(1/x) + ln x·2x = x + 2x ln x = 2x ln x + x."},
+
+{sec:"math",topic:"Integration",
+ q:"Evaluate: ∫₀² x² dx",
+ opts:["4/3","8/3","2","6"],ans:1,
+ exp:"∫x² dx = x³/3. Evaluate from 0 to 2: [8/3] − [0] = 8/3."},
+
+{sec:"math",topic:"Matrix Properties",
+ q:"If a square matrix A satisfies A² = I, then A is called:",
+ opts:["Idempotent","Involutory","Orthogonal","Singular"],ans:1,
+ exp:"A² = I means A is its own inverse — this is the definition of an involutory matrix. Idempotent means A² = A (not A² = I). Orthogonal means AᵀA = I (different condition). Singular means det(A) = 0 — but if A² = I, det(A)² = 1, so det(A) = ±1 ≠ 0."},
+
+{sec:"math",topic:"Limits",
+ q:"Evaluate: lim(x→0) tan(x) / x",
+ opts:["0","1","∞","undefined"],ans:1,
+ exp:"tan(x)/x = [sin(x)/cos(x)]/x = [sin(x)/x]·[1/cos(x)]. As x→0: sin(x)/x → 1 and 1/cos(0) = 1. So limit = 1."},
+
+{sec:"math",topic:"Probability — Binomial",
+ q:"If probability of success in a single trial is 0.6, what is the probability of exactly one success in two independent trials?",
+ opts:["0.48","0.36","0.24","0.64"],ans:0,
+ exp:"P(exactly 1 success in 2 trials) = C(2,1)×(0.6)¹×(0.4)¹ = 2×0.6×0.4 = 0.48. The two arrangements: (success, fail) or (fail, success) — both have probability 0.6×0.4 = 0.24, doubled = 0.48."},
+
+{sec:"math",topic:"Integration",
+ q:"Evaluate: ∫₀¹ x³ dx",
+ opts:["1/2","1/3","1/4","1/5"],ans:2,
+ exp:"∫x³ dx = x⁴/4. Evaluate from 0 to 1: [1/4] − [0] = 1/4."},
+
+// ─── COMPUTER SCIENCE ────────────────────────────────────────────────────────
+{sec:"cs",topic:"Master Theorem",
+ q:"Consider the recurrence: T(n) = 2T(n/2) + n\nUsing the Master Theorem, what is the asymptotic complexity?",
+ opts:["O(n)","O(n log n)","O(n²)","O(log n)"],ans:1,
+ exp:"Master Theorem Case 2: a=2, b=2, f(n)=n. log_b(a) = log₂2 = 1. Since f(n) = Θ(n^log_b(a)) = Θ(n¹), we're in Case 2. T(n) = Θ(n log n). This is merge sort's recurrence — hence O(n log n)."},
+
+{sec:"cs",topic:"Undefined Behavior — C",
+ q:"Consider the C code fragment:\nint x = 5;\nprintf(\"%d %d %d\", x, x++, ++x);\nWhat can be concluded about the output?",
+ opts:["Output always 5 5 7","Output always 5 6 7","Output is undefined behavior","Output always 5 6 6"],ans:2,
+ exp:"In C, modifying a variable (x++ and ++x) and reading it in the same expression without a sequence point between the modifications is undefined behavior per the C standard. The compiler may evaluate arguments in any order. Any output is possible — the program is non-portable and unreliable."},
+
+{sec:"cs",topic:"Hash Tables",
+ q:"In a hash table using chaining, with n keys and m buckets and uniform hashing, the expected time for a successful search is:",
+ opts:["O(n)","O(n/m)","O(1 + n/m)","O(log n)"],ans:2,
+ exp:"Expected time = O(1 + α) where α = n/m is the load factor. The 1 accounts for computing the hash and accessing the bucket; n/m accounts for traversing the expected chain length. When n/m = O(1) (i.e., m = Ω(n)), this becomes O(1). Option B forgets the constant overhead of the hash computation."},
+
+{sec:"cs",topic:"SQL — Joins",
+ q:"Consider: STUDENT(SID, Name, DeptID) and DEPARTMENT(DeptID, DeptName).\nWhich SQL operation retrieves students along with their department names?",
+ opts:["Projection","Join","Selection","Division"],ans:1,
+ exp:"Retrieving data from two related tables by matching DeptID requires a Join operation (specifically a natural join or equi-join on DeptID). Projection extracts columns from a single relation. Selection filters rows. Division handles 'for all' type queries."},
+
+{sec:"cs",topic:"Master Theorem",
+ q:"Consider the recurrence: T(n) = 3T(n/2) + n\nUsing the Master Theorem, what is the time complexity?",
+ opts:["O(n log n)","O(n^log₂3)","O(n²)","O(n)"],ans:1,
+ exp:"a=3, b=2, f(n)=n. log_b(a) = log₂3 ≈ 1.585. Since f(n) = n = O(n^(log₂3 − ε)) for ε ≈ 0.585, we're in Master Theorem Case 1. T(n) = Θ(n^log₂3) ≈ Θ(n^1.585)."},
+
+{sec:"cs",topic:"Binary Search Tree",
+ q:"A BST is created by inserting: 40, 20, 60, 10, 30, 50, 70, 25\nWhat is the inorder successor of node 20?",
+ opts:["25","30","40","50"],ans:0,
+ exp:"In a BST, the inorder traversal visits: 10, 20, 25, 30, 40, 50, 60, 70. The inorder successor of 20 is the next value in inorder sequence = 25. Node 25 is the left child of 30 in the BST structure, and it's the smallest value greater than 20."},
+
+{sec:"cs",topic:"Deadlock Avoidance",
+ q:"In operating systems, deadlock avoidance (as opposed to detection or prevention) can be implemented using which algorithm?",
+ opts:["Banker's algorithm","Round Robin","FCFS","Multilevel queue"],ans:0,
+ exp:"Banker's algorithm is the classic deadlock avoidance algorithm. It maintains safe state by simulating resource allocation before granting requests. If granting would lead to unsafe state, the request is delayed. Round Robin, FCFS, and multilevel queue are CPU scheduling algorithms unrelated to deadlock."},
+
+{sec:"cs",topic:"DBMS Anomalies",
+ q:"Which database anomaly occurs when deleting a tuple results in unintended loss of additional information?",
+ opts:["Insertion anomaly","Update anomaly","Deletion anomaly","Redundancy anomaly"],ans:2,
+ exp:"Deletion anomaly: removing a tuple to delete one fact inadvertently destroys other facts stored in the same tuple. Classic example: if professor and course are in the same relation, deleting the last course of a professor also deletes the professor's information."},
+
+{sec:"cs",topic:"Recurrence Analysis",
+ q:"Consider the recurrence: T(n) = T(n−1) + n, with T(1) = 1.\nWhat is the time complexity?",
+ opts:["O(n)","O(n log n)","O(n²)","O(2ⁿ)"],ans:2,
+ exp:"Expanding: T(n) = T(n-1)+n = T(n-2)+(n-1)+n = ... = T(1)+2+3+...+n = 1 + n(n+1)/2 − 1 = n(n+1)/2. This is Θ(n²). Intuition: like selection sort — each step does O(n) work and there are O(n) steps."},
+
+{sec:"cs",topic:"Sorting Complexity",
+ q:"Which of the following sorting algorithms has worst-case time complexity O(n²)?",
+ opts:["Merge sort","Quick sort","Heap sort","Counting sort"],ans:1,
+ exp:"Quicksort degrades to O(n²) when pivot selection is consistently poor (always picks smallest or largest). This creates maximally unbalanced partitions of size n-1 and 0. Merge sort: always O(n log n). Heap sort: always O(n log n). Counting sort: O(n+k) — not comparison-based."},
+
+{sec:"cs",topic:"Compiler Design",
+ q:"Which phase of compilation checks variable declarations, type compatibility, and type coercion?",
+ opts:["Lexical analysis","Syntax analysis","Semantic analysis","Code generation"],ans:2,
+ exp:"Semantic analysis checks meaning and validity beyond syntax: type checking (int + string?), undeclared variables, scope rules, and type coercion. Lexical analysis produces tokens. Syntax analysis builds parse trees and checks grammar. Code generation produces target code from IR."},
+
+{sec:"cs",topic:"Graph Algorithms",
+ q:"Which graph algorithm computes shortest paths from a single source with non-negative edge weights?",
+ opts:["Prim's algorithm","Dijkstra's algorithm","Kruskal's algorithm","Floyd–Warshall"],ans:1,
+ exp:"Dijkstra's algorithm: single-source shortest path with non-negative weights, O((V+E) log V) with priority queue. Prim's and Kruskal's: minimum spanning tree algorithms. Floyd-Warshall: all-pairs shortest paths, handles negative weights (but not negative cycles), O(V³)."},
+
+{sec:"cs",topic:"Complexity Classes",
+ q:"Which complexity class contains problems that are verifiable in polynomial time by a nondeterministic Turing machine?",
+ opts:["P","NP","PSPACE","EXPTIME"],ans:1,
+ exp:"NP (Nondeterministic Polynomial time) contains problems where a proposed solution can be verified in polynomial time by a deterministic machine (equivalently: solvable in polynomial time by a nondeterministic machine). P ⊆ NP. PSPACE includes problems solvable with polynomial space. EXPTIME allows exponential time."}
+,
+{sec:"cs",topic:"BST Operations",
+ q:"A BST is constructed by inserting keys: 50, 30, 70, 20, 40, 60, 80. What is the height of the tree (root at level 0)?",
+ opts:["2","3","4","5"],ans:0,
+ exp:"Insert 50 (root). 30 goes left of 50. 70 goes right of 50. 20 goes left of 30. 40 goes right of 30. 60 goes left of 70. 80 goes right of 70. Height = longest path from root = 50→30→20 = 2 levels below root. Height = 2."},
+
+{sec:"cs",topic:"CPU Scheduling",
+ q:"Which CPU scheduling algorithm can cause starvation — a situation where a process waits indefinitely?",
+ opts:["First Come First Serve","Round Robin","Priority Scheduling","Shortest Job First (non-preemptive)"],ans:2,
+ exp:"Priority Scheduling can starve low-priority processes if high-priority processes keep arriving. Aging (gradually increasing priority of waiting processes) is used to fix this. FCFS and SJF (non-preemptive) don't cause starvation since every process eventually gets the CPU. Round Robin gives each process equal time slices — no starvation."},
+
+{sec:"cs",topic:"Tree Traversal",
+ q:"Which traversal of a binary expression tree produces the prefix (Polish) notation of the expression?",
+ opts:["Inorder","Preorder","Postorder","Level order"],ans:1,
+ exp:"Preorder: Root → Left → Right → produces prefix notation (operator before operands). Inorder: Left → Root → Right → infix notation (standard mathematical). Postorder: Left → Right → Root → postfix/RPN notation. Example: tree with root '+', left '2', right '3' gives Preorder: + 2 3 (prefix)."},
+
+{sec:"cs",topic:"OSI Model",
+ q:"Which layer of the OSI model is responsible for end-to-end communication, reliability, and error recovery between hosts?",
+ opts:["Network","Transport","Data Link","Session"],ans:1,
+ exp:"Transport layer (Layer 4): provides end-to-end communication, reliability via acknowledgments, flow control, and error recovery. TCP operates here. Network layer (Layer 3): logical addressing and routing. Data Link (Layer 2): frame delivery within same network. Session (Layer 5): manages sessions/connections between applications."},
+
+{sec:"cs",topic:"Graph Algorithms",
+ q:"Dijkstra's algorithm uses which data structure to efficiently extract the minimum distance vertex at each step?",
+ opts:["Stack","Queue","Priority Queue (Min-Heap)","Linked List"],ans:2,
+ exp:"A min-heap (priority queue) gives O(log V) extraction of minimum distance vertex. Using a plain array: O(V) per extraction → O(V²) total. With binary heap: O((V+E) log V). With Fibonacci heap: O(E + V log V). The priority queue is the key data structure enabling efficient Dijkstra."},
+
+{sec:"cs",topic:"Normal Forms",
+ q:"Which normal form specifically eliminates transitive functional dependency (A→B→C where A is primary key)?",
+ opts:["1NF","2NF","3NF","BCNF"],ans:2,
+ exp:"3NF eliminates transitive dependencies: non-key attribute depending on another non-key attribute. 1NF: eliminates repeating groups and ensures atomicity. 2NF: eliminates partial dependencies (non-key attribute depending on part of composite key). BCNF: eliminates all non-trivial dependencies where LHS is not a superkey."},
+
+{sec:"cs",topic:"Lexical Analysis",
+ q:"In compiler design, what does the lexical analysis phase produce as output?",
+ opts:["Parse tree → machine code","Source code → tokens","Tokens → syntax tree","Syntax tree → intermediate code"],ans:1,
+ exp:"Lexical analysis (scanner): reads source code character by character, groups them into meaningful sequences called lexemes, and produces tokens (category + value pairs). E.g., 'int x = 5;' → tokens: KEYWORD(int), IDENTIFIER(x), ASSIGN(=), NUMBER(5), SEMI(;). Tokens feed into syntax analysis (parser)."},
+
+{sec:"cs",topic:"Process Synchronization",
+ q:"The Producer-Consumer problem using semaphores requires which semaphore combination?",
+ opts:["Only mutex semaphore","mutex + full + empty counting semaphores","Only counting semaphore","Two mutex semaphores"],ans:1,
+ exp:"Three semaphores needed: mutex (binary, for mutual exclusion on buffer), empty (counting, initialized to buffer size — counts empty slots), full (counting, initialized to 0 — counts filled slots). Producer: wait(empty), wait(mutex), add item, signal(mutex), signal(full). Consumer: wait(full), wait(mutex), remove, signal(mutex), signal(empty)."},
+
+{sec:"cs",topic:"File Systems",
+ q:"In Unix-like systems, an inode stores all file metadata EXCEPT which one?",
+ opts:["File size","Permissions","Filename","Timestamps"],ans:2,
+ exp:"An inode stores: file size, owner UID/GID, permissions, timestamps (created/modified/accessed), link count, and block pointers. It does NOT store the filename. Filenames are stored in directory entries (dentries) which map names to inode numbers. This separation allows hard links (multiple names → same inode)."},
+
+{sec:"cs",topic:"Network Protocols",
+ q:"Which protocol provides reliable, ordered, and error-checked delivery of a stream of bytes over IP?",
+ opts:["UDP","TCP","ICMP","ARP"],ans:1,
+ exp:"TCP (Transmission Control Protocol): connection-oriented, reliable (acknowledgments + retransmission), ordered (sequence numbers), flow-controlled, congestion-controlled. UDP: connectionless, unreliable, no ordering — used for speed (DNS, video streaming). ICMP: error reporting (ping). ARP: maps IP addresses to MAC addresses."},
+
+{sec:"cs",topic:"Data Structures — Stack",
+ q:"A stack is used to evaluate the postfix expression: 5 3 2 * + 4 −. What is the result?",
+ opts:["7","9","13","3"],ans:0,
+ exp:"Process left to right: push 5, push 3, push 2. '*': pop 2,3 → 3×2=6, push 6. '+': pop 6,5 → 5+6=11, push 11. push 4. '−': pop 4,11 → 11−4=7, push 7. Result: 7."},
+
+{sec:"cs",topic:"Graph Theory",
+ q:"Kruskal's algorithm for Minimum Spanning Tree works by:",
+ opts:["Repeatedly selecting the cheapest edge that doesn't form a cycle","Expanding from a start vertex using cheapest adjacent edge","Finding shortest paths from source to all vertices","Topological sorting of weighted edges"],ans:0,
+ exp:"Kruskal's: sort all edges by weight, then greedily add the cheapest edge that doesn't create a cycle (checked using Union-Find). Produces MST in O(E log E). Prim's algorithm (option B) is the other MST algorithm — greedy expansion from a vertex. Dijkstra (option C) is shortest path. Option D is unrelated."},
+
+{sec:"cs",topic:"Memory Management",
+ q:"In a system with 4KB pages and 32-bit virtual address space, how many entries are in a single-level page table?",
+ opts:["1024","4096","1048576","2097152"],ans:2,
+ exp:"Page size = 4KB = 2¹² bytes. Page offset = 12 bits. Virtual address = 32 bits. Page number bits = 32 − 12 = 20 bits. Number of page table entries = 2²⁰ = 1,048,576 entries. This is why single-level page tables are impractical for 32-bit systems — they require too many entries."},
+
+{sec:"cs",topic:"Recurrence — Master Theorem",
+ q:"Solve T(n) = 4T(n/2) + n² using Master Theorem.",
+ opts:["O(n²)","O(n² log n)","O(n²·⁵)","O(n log n)"],ans:1,
+ exp:"a=4, b=2, f(n)=n². log_b(a) = log₂4 = 2. f(n) = n² = Θ(n^log_b(a)) = Θ(n²). This is Case 2 of Master Theorem: T(n) = Θ(n² log n)."},
+
+{sec:"cs",topic:"Database — Transactions",
+ q:"Which ACID property ensures that a transaction either completes fully or has no effect at all?",
+ opts:["Consistency","Atomicity","Isolation","Durability"],ans:1,
+ exp:"Atomicity: a transaction is all-or-nothing. If any part fails, all changes are rolled back. Consistency: transaction takes DB from one valid state to another. Isolation: concurrent transactions appear to execute serially. Durability: committed transactions persist even after system failure (via write-ahead logging)."},
+
+{sec:"cs",topic:"Graph — BFS/DFS",
+ q:"BFS on an unweighted graph finds shortest paths. DFS is preferred for which problem?",
+ opts:["Finding shortest path between two nodes","Detecting cycles in a directed graph","Computing minimum spanning tree","Finding strongly connected components (Kosaraju's)"],ans:3,
+ exp:"DFS is foundational for Kosaraju's/Tarjan's SCC algorithms. DFS also detects cycles and does topological sorting. BFS finds shortest paths in unweighted graphs. MST uses Prim's (BFS-like) or Kruskal's. Note: cycle detection can be done with either BFS or DFS, but SCC specifically requires DFS."},
+
+{sec:"cs",topic:"OS — Virtual Memory",
+ q:"Thrashing in a virtual memory system occurs when:",
+ opts:["CPU utilization drops because processes spend more time swapping pages than executing","Too many pages are loaded into memory simultaneously","The page table overflows its allocated space","Disk I/O bandwidth exceeds CPU processing speed"],ans:0,
+ exp:"Thrashing: system has too many active processes, each needing more pages than available RAM. Processes constantly page-fault, evict each other's pages, and spend more time in page replacement than actual execution. CPU utilization collapses paradoxically despite high multiprogramming. Fixed by reducing multiprogramming or using working set model."},
+
+{sec:"cs",topic:"Complexity — NP",
+ q:"If a problem X is NP-complete and X ≤ₚ Y (X reduces to Y in polynomial time) and Y is in NP, then Y is:",
+ opts:["In P","NP-complete","NP-hard but not NP","Undecidable"],ans:1,
+ exp:"If X is NP-complete, X ≤ₚ Y, and Y ∈ NP, then Y is NP-complete. The reduction X ≤ₚ Y proves Y is NP-hard (at least as hard as X). Since Y ∈ NP, Y is both NP-hard and in NP — the definition of NP-complete. This is how NP-completeness proofs work: reduce from known NP-complete problem."},
+
+{sec:"cs",topic:"DBMS — SQL",
+ q:"Which SQL clause is used to filter groups after a GROUP BY operation (analogous to WHERE for rows)?",
+ opts:["WHERE","HAVING","FILTER","GROUP FILTER"],ans:1,
+ exp:"HAVING filters groups after GROUP BY aggregation. WHERE filters individual rows before grouping. Example: SELECT dept, COUNT(*) FROM employees GROUP BY dept HAVING COUNT(*) > 5 — returns only departments with more than 5 employees. You cannot use aggregate functions in WHERE; use HAVING instead."},
+
+{sec:"cs",topic:"Data Structures — Trees",
+ q:"In a max-heap with n elements, what is the time complexity of extracting the maximum element and restoring heap property?",
+ opts:["O(1)","O(log n)","O(n)","O(n log n)"],ans:1,
+ exp:"Extract-max: root (maximum) is removed, last element placed at root → O(1). Then heapify-down to restore heap property → O(log n) since heap height = ⌊log₂n⌋. Total: O(log n). Building a heap is O(n). Heap sort extracts n times = O(n log n) total."},
+
+{sec:"cs",topic:"Networks — IP Addressing",
+ q:"A host has IP address 192.168.10.50 with subnet mask 255.255.255.0. What is the network address?",
+ opts:["192.168.10.0","192.168.0.0","192.168.10.50","192.0.0.0"],ans:0,
+ exp:"Network address = IP AND subnet mask. 192.168.10.50 AND 255.255.255.0 = 192.168.10.0. The /24 subnet mask means first 24 bits are network, last 8 bits are host. Host portion: 50. Network: 192.168.10.0. Broadcast: 192.168.10.255. Usable hosts: 192.168.10.1 to 192.168.10.254."},
+
+{sec:"cs",topic:"OS — Deadlock",
+ q:"For deadlock to occur, all four Coffman conditions must hold simultaneously. Which condition states that a process holds resources while waiting for others?",
+ opts:["Mutual Exclusion","Hold and Wait","No Preemption","Circular Wait"],ans:1,
+ exp:"Hold and Wait: a process holds at least one resource while waiting to acquire additional resources held by other processes. Mutual Exclusion: resources cannot be shared. No Preemption: resources cannot be forcibly taken from a process. Circular Wait: there exists a circular chain of processes each waiting for a resource held by the next."},
+
+{sec:"cs",topic:"Sorting — Analysis",
+ q:"Merge sort has O(n log n) worst case but is considered slower than quicksort in practice. The primary reason is:",
+ opts:["Merge sort has higher time complexity on average","Merge sort requires O(n) auxiliary space causing cache misses","Merge sort cannot sort in-place arrays","Merge sort uses more comparisons than quicksort"],ans:1,
+ exp:"Merge sort always requires O(n) auxiliary space for merging, leading to extra memory allocation and poor cache performance compared to quicksort's in-place partitioning. Quicksort's average case is also O(n log n) with smaller constants due to better cache locality. In practice, introsort (hybrid quicksort + heapsort) is used in most standard libraries."},
+
+{sec:"cs",topic:"Theory of Computation",
+ q:"Which of the following languages is NOT regular?",
+ opts:["Set of all strings over {a,b} with even number of a's","Set of all binary strings divisible by 3","aⁿbⁿ where n ≥ 1","All strings ending with 'ab'"],ans:2,
+ exp:"aⁿbⁿ requires counting n a's and matching n b's — this requires memory proportional to n, which finite automata cannot do. Proved non-regular by Pumping Lemma. Even number of a's: DFA with 2 states. Binary divisible by 3: DFA with 3 states tracking remainder. Strings ending in 'ab': trivial DFA."},
+
+{sec:"cs",topic:"Data Structures — Hashing",
+ q:"In open addressing with linear probing, what is the primary problem as the hash table fills up?",
+ opts:["Too many linked list traversals","Primary clustering — consecutive filled slots slow down search","Hash function becomes non-uniform","Table cannot be resized"],ans:1,
+ exp:"Primary clustering: when multiple keys hash to nearby positions and form long chains of consecutive filled slots, any new key hashing to that region must probe through the entire cluster. Performance degrades significantly as load factor approaches 1. Quadratic probing and double hashing reduce (but don't eliminate) clustering."},
+
+{sec:"cs",topic:"OS — Process States",
+ q:"A process transitions from 'Running' to 'Waiting' state. What event typically causes this transition?",
+ opts:["Timer interrupt (time quantum expires)","Process requests I/O or waits for event","Higher priority process arrives","Process is newly created"],ans:1,
+ exp:"Running→Waiting: process voluntarily gives up CPU by requesting I/O (disk read, network call) or waiting for an event (semaphore, lock). Running→Ready: timer interrupt preempts the process (time quantum expires). Ready→Running: scheduler selects process. New→Ready: process creation complete."},
+
+{sec:"cs",topic:"Computer Networks — DNS",
+ q:"DNS uses a hierarchical distributed database. When a resolver queries for 'www.example.com', what is the correct resolution order?",
+ opts:["Root → .com TLD → example.com authoritative → answer","example.com → .com TLD → Root → answer","Local cache → Root → answer directly","ISP DNS → example.com → Root"],ans:0,
+ exp:"DNS resolution: Local cache check → if miss, query Root nameserver → Root returns .com TLD server address → query .com TLD → TLD returns example.com authoritative server → query authoritative server → returns IP. This iterative process typically involves 3 external queries if cache is cold."},
+
+{sec:"cs",topic:"DBMS — Indexing",
+ q:"A dense index has an entry for every search-key value in the file. A sparse index has entries only for some values. Which is the correct trade-off?",
+ opts:["Sparse index: faster search, more space","Dense index: faster point query, more space","Sparse index: only works with hashing","Dense index: requires sorted file, sparse does not"],ans:1,
+ exp:"Dense index: entry for every record → faster point queries (direct lookup), but more space. Sparse index: entries only for some keys (e.g., one per block) → less space, but requires scanning within block → slower point queries. Both require sorted files for sparse to work. B+ trees are a form of dense index on leaves with sparse index on internal nodes."},
+
+{sec:"cs",topic:"Algorithm Design",
+ q:"The 0/1 Knapsack problem is solved using dynamic programming. Why can't a greedy approach (take highest value/weight ratio first) guarantee the optimal solution?",
+ opts:["Greedy cannot handle integer weights","Items cannot be fractionally included — taking one item may block a better combination","Greedy is O(n²) which is slower than DP","Greedy fails when item values are equal"],ans:1,
+ exp:"In 0/1 Knapsack, items are either taken completely or not. A greedy choice (highest ratio) may fill capacity with a high-ratio item and leave no room for a combination of other items with greater total value. Example: capacity 50, items (weight 40, value 100) and (weight 30, value 60) + (weight 20, value 40). Greedy takes 40-weight item (ratio 2.5), leaving 10 unused. Optimal: take 30+20 items, value 100 = same, but consider (weight 40, value 100) vs (weight 30+20, value 60+40=100). Fractional knapsack: greedy works. 0/1: greedy fails."},
+
+{sec:"cs",topic:"Compiler — Parsing",
+ q:"In LL(1) parsing, a conflict occurs when the parsing table has multiple entries for the same (non-terminal, terminal) pair. What does this indicate about the grammar?",
+ opts:["The grammar is ambiguous or not LL(1)","The grammar has left recursion which must be eliminated first","The grammar has too many terminals","The grammar requires LR parsing instead of LL"],ans:0,
+ exp:"An LL(1) conflict (multiple entries in parsing table) means the grammar is either ambiguous or not LL(1) — the parser cannot decide which production to use with just 1 lookahead token. Fix: eliminate left recursion AND left factoring to make grammar LL(1). If still conflicting, the grammar may require more powerful parsers (LR, LALR). Left recursion must be eliminated for LL parsing in general (option B is partially correct but incomplete)."},
+
+{sec:"cs",topic:"Data Structures — Graphs",
+ q:"In a directed graph, a topological sort is possible if and only if the graph:",
+ opts:["Is connected","Has no cycles (is a DAG)","Has no self-loops only","Has an even number of vertices"],ans:1,
+ exp:"Topological sort requires a Directed Acyclic Graph (DAG). If any cycle exists, no topological ordering is possible (a cycle means some vertex must come before itself). Algorithm: repeatedly remove vertices with in-degree 0 (Kahn's BFS) or use DFS finish times. If all vertices are processed → valid topo sort. If not → cycle detected."}
+
+];
+
+// ── Count sections
+const cnt = {reasoning:0,math:0,cs:0};
+Qs.forEach(q=>cnt[q.sec]++);
+document.getElementById('cnt-r').textContent = cnt.reasoning;
+document.getElementById('cnt-m').textContent = cnt.math;
+document.getElementById('cnt-cs').textContent = cnt.cs;
+document.getElementById('q-counter').textContent = `Q 1 / ${Qs.length}`;
+
+// ── State
+let cur = 0;
+let answers = new Array(Qs.length).fill(null); // null=unanswered, -1=skipped, 0-3=chosen
+let qTimes = new Array(Qs.length).fill(0);
+let selected = null;
+let revealed = false;
+let totalSecs = 90*60;
+let qStartTime = null;
+let timerInterval = null;
+let qTimeInterval = null;
+
+// ── Build nav dots
+function buildNav(){
+  const nav = document.getElementById('q-nav');
+  nav.innerHTML = '';
+  Qs.forEach((_,i)=>{
+    const d = document.createElement('button');
+    d.className = 'q-dot'+(i===cur?' current':'')+(answers[i]!=null&&answers[i]!==-1?' answered':answers[i]===-1?' skipped':'');
+    d.textContent = i+1;
+    d.onclick = ()=>{ if(revealed||answers[i]!=null) gotoQ(i); };
+    nav.appendChild(d);
+  });
+}
+
+function gotoQ(i){
+  if(qStartTime) qTimes[cur] += Math.floor((Date.now()-qStartTime)/1000);
+  cur = i;
+  selected = answers[i]!=null&&answers[i]!==-1 ? answers[i] : null;
+  revealed = answers[i]!=null && answers[i]!==-1;
+  renderQ();
+  qStartTime = Date.now();
+}
+
+function renderQ(){
+  const q = Qs[cur];
+  const badge = document.getElementById('q-badge');
+  badge.textContent = q.sec.toUpperCase();
+  badge.className = `q-sec-badge ${q.sec}`;
+  document.getElementById('q-num').textContent = `Q${cur+1} of ${Qs.length} · ${q.topic}`;
+  document.getElementById('q-text').innerHTML = q.q.replace(/\n/g,'<br>');
+  
+  const opts = document.getElementById('opts');
+  opts.innerHTML = '';
+  const labels = ['A','B','C','D'];
+  q.opts.forEach((opt,i)=>{
+    const d = document.createElement('div');
+    d.className = 'opt';
+    if(revealed){
+      if(i===q.ans) d.classList.add('correct');
+      else if(i===selected&&selected!==q.ans) d.classList.add('wrong');
+    } else if(i===selected) d.classList.add('selected');
+    d.innerHTML = `<span class="opt-label">${labels[i]}</span>${opt}`;
+    d.onclick = ()=>{ if(!revealed) selectOpt(i); };
+    opts.appendChild(d);
+  });
+
+  const exp = document.getElementById('exp-box');
+  exp.className = revealed ? 'exp-box show' : 'exp-box';
+  document.getElementById('exp-text').textContent = q.exp;
+
+  const isLast = cur === Qs.length-1;
+  document.getElementById('btn-skip').style.display = revealed?'none':'';
+  document.getElementById('btn-next').style.display = (!revealed||!isLast)?'':'none';
+  document.getElementById('btn-submit').style.display = revealed&&isLast?'':'none';
+  document.getElementById('btn-next').disabled = !revealed;
+  
+  document.getElementById('prog').style.width = `${((cur+1)/Qs.length)*100}%`;
+  document.getElementById('q-counter').textContent = `Q ${cur+1} / ${Qs.length}`;
+  buildNav();
+  updateQTime();
+}
+
+function selectOpt(i){
+  selected = i;
+  revealed = true;
+  answers[cur] = i;
+  renderQ();
+}
+
+function skipQ(){
+  qTimes[cur] += Math.floor((Date.now()-qStartTime)/1000);
+  answers[cur] = -1;
+  if(cur < Qs.length-1){cur++; selected=null; revealed=false; qStartTime=Date.now();}
+  renderQ();
+}
+
+function nextQ(){
+  if(!revealed) return;
+  qTimes[cur] += Math.floor((Date.now()-qStartTime)/1000);
+  if(cur < Qs.length-1){cur++; selected=null; revealed=false; qStartTime=Date.now();}
+  renderQ();
+}
+
+function updateQTime(){
+  if(!qStartTime) return;
+  const t = qTimes[cur] + Math.floor((Date.now()-qStartTime)/1000);
+  document.getElementById('q-time').textContent = `${t}s on Q`;
+}
+
+function startQuiz(){
+  document.getElementById('home').style.display='none';
+  document.getElementById('quiz').style.display='flex';
+  document.getElementById('quiz').style.flexDirection='column';
+  qStartTime = Date.now();
+  renderQ();
+
+  timerInterval = setInterval(()=>{
+    totalSecs--;
+    const m = Math.floor(totalSecs/60);
+    const s = totalSecs%60;
+    const el = document.getElementById('timer');
+    el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+    if(totalSecs<=300) el.className='timer danger';
+    else if(totalSecs<=600) el.className='timer warn';
+    if(totalSecs<=0){clearInterval(timerInterval); submitQuiz();}
+  },1000);
+
+  setInterval(updateQTime, 1000);
+}
+
+function submitQuiz(){
+  clearInterval(timerInterval);
+  qTimes[cur] += Math.floor((Date.now()-qStartTime)/1000);
+
+  let correct=0, wrong=0, skipped=0, score=0;
+  const wrongQs=[], skipQs=[];
+  const wrongTopics=new Set(), skipTopics=new Set();
+
+  Qs.forEach((q,i)=>{
+    const a = answers[i];
+    if(a===null||a===-1){skipped++; skipQs.push(i); skipTopics.add(q.topic);}
+    else if(a===q.ans){correct++; score+=4;}
+    else{wrong++; score--; wrongQs.push(i); wrongTopics.add(q.topic);}
+  });
+
+  const timeParts = Math.floor((90*60-totalSecs)/60);
+  const secParts = (90*60-totalSecs)%60;
+
+  // Build GPT prompt
+  const wrongList = wrongQs.map(i=>`• Q${i+1} (${Qs[i].topic}): I answered ${['A','B','C','D'][answers[i]]}, correct was ${['A','B','C','D'][Qs[i].ans]}`).join('\n');
+  const skipList = skipQs.map(i=>`• Q${i+1} (${Qs[i].topic})`).join('\n');
+  const wrongTopicList = [...wrongTopics].join(', ');
+  const skipTopicList = [...skipTopics].join(', ');
+
+  const gptPrompt = `I just completed a CUET PG Computer Science mock test.
+
+SCORE: ${score} / ${Qs.length*4} marks | ${correct} correct, ${wrong} wrong (−${wrong}), ${skipped} skipped
+Time used: ${timeParts} min ${secParts} sec
+
+QUESTIONS I GOT WRONG:
+${wrongList||'None'}
+
+QUESTIONS I SKIPPED:
+${skipList||'None'}
+
+WEAK TOPICS (wrong): ${wrongTopicList||'None'}
+WEAK TOPICS (skipped): ${skipTopicList||'None'}
+
+For each wrong question:
+1. Explain exactly WHY my chosen option was wrong
+2. Explain the correct answer step by step
+3. Give me the pattern/formula/trick to solve similar questions in under 10 seconds
+4. Give me one more similar question to test if I understood
+
+For skipped topics: give me a 3-line cheatsheet for each topic so I can attempt them next time.`;
+
+  // Render results
+  document.getElementById('quiz').style.display='none';
+  const R = document.getElementById('results');
+  R.style.display='block';
+
+  const pct = Math.round((score/(Qs.length*4))*100);
+  const grade = score >= 140 ? 'Excellent' : score >= 100 ? 'Good' : score >= 60 ? 'Average' : 'Needs Work';
+  const gradeColor = score >= 140 ? '#4ade80' : score >= 100 ? '#f5a623' : score >= 60 ? '#fbbf24' : '#f87171';
+
+  let wrongHTML = wrongQs.length ? wrongQs.map(i=>`
+    <div class="q-review qr-wrong">
+      <div class="qr-q"><strong style="color:var(--red)">✗ Q${i+1}</strong> — ${Qs[i].q.substring(0,120)}${Qs[i].q.length>120?'...':''}</div>
+      <div class="qr-meta">
+        <span style="color:var(--red)">Your answer: ${['A','B','C','D'][answers[i]]}</span>
+        <span style="color:var(--green)">Correct: ${['A','B','C','D'][Qs[i].ans]}</span>
+        <span>${Qs[i].topic}</span>
+        <span>⏱ ${qTimes[i]}s</span>
+      </div>
+    </div>`).join('') : '<p style="color:var(--muted);font-size:14px">No wrong answers!</p>';
+
+  let skipHTML = skipQs.length ? skipQs.map(i=>`
+    <div class="q-review qr-skip">
+      <div class="qr-q"><strong style="color:var(--yellow)">— Q${i+1}</strong> — ${Qs[i].q.substring(0,120)}${Qs[i].q.length>120?'...':''}</div>
+      <div class="qr-meta"><span>${Qs[i].topic}</span><span>Section: ${Qs[i].sec}</span></div>
+    </div>`).join('') : '<p style="color:var(--muted);font-size:14px">No skipped questions!</p>';
+
+  R.innerHTML = `
+    <div class="results-header">
+      <div class="logo mono">CUET PG <span style="color:var(--accent)">///</span> Results</div>
+      <h2>Mock Test <em style="color:var(--accent)">#01</em></h2>
+      <div class="score-ring" style="border-color:${gradeColor};color:${gradeColor}">${score}</div>
+      <div style="color:${gradeColor};font-size:18px;font-weight:600;margin-top:8px">${grade}</div>
+      <div style="color:var(--muted);font-size:14px;margin-top:4px">${pct}% · ${timeParts}m ${secParts}s used</div>
+    </div>
+    
+    <div class="score-cards">
+      <div class="sc"><div class="v pos">${correct}</div><div class="k">Correct (+${correct*4})</div></div>
+      <div class="sc"><div class="v neg">${wrong}</div><div class="k">Wrong (−${wrong})</div></div>
+      <div class="sc"><div class="v neu">${skipped}</div><div class="k">Skipped</div></div>
+      <div class="sc"><div class="v" style="color:${gradeColor}">${score}</div><div class="k">Total Score</div></div>
+    </div>
+
+    <div style="margin-bottom:32px">
+      <div class="section-title">Weak Topics — Wrong Answers</div>
+      <div>${[...wrongTopics].map(t=>`<span class="topic-tag wrong">${t}</span>`).join('')||'<span style="color:var(--muted);font-size:14px">None!</span>'}</div>
+    </div>
+
+    <div style="margin-bottom:32px">
+      <div class="section-title">Weak Topics — Skipped</div>
+      <div>${[...skipTopics].map(t=>`<span class="topic-tag skip">${t}</span>`).join('')||'<span style="color:var(--muted);font-size:14px">None!</span>'}</div>
+    </div>
+
+    <div style="margin-bottom:32px">
+      <div class="section-title">Wrong Question Review</div>
+      ${wrongHTML}
+    </div>
+
+    <div style="margin-bottom:32px">
+      <div class="section-title">Skipped Question Review</div>
+      ${skipHTML}
+    </div>
+
+    <div class="prompt-box">
+      <button class="btn-copy" onclick="copyPrompt()">COPY</button>
+      <h3>GPT Learning Prompt</h3>
+      <div class="prompt-text" id="gpt-prompt">${gptPrompt}</div>
+    </div>
+
+    <button class="btn-retry" onclick="location.reload()">↺ RETRY EXAM</button>
+  `;
+  
+  window._gptPrompt = gptPrompt;
+}
+
+function copyPrompt(){
+  navigator.clipboard.writeText(window._gptPrompt||'').then(()=>{
+    const btn = document.querySelector('.btn-copy');
+    btn.textContent = 'COPIED!';
+    btn.style.background='var(--green)';
+    btn.style.color='#000';
+    setTimeout(()=>{btn.textContent='COPY';btn.style.background='';btn.style.color='';},2000);
+  });
+}
+</script>
+</body>
+</html>

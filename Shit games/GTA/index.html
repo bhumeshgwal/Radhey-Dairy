@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Next-Gen Sandbox Engine</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Load Three.js Library -->
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+
+    <!-- ========================================== -->
+    <!-- 1. LOADING SCREEN & OVERLAYS               -->
+    <!-- ========================================== -->
+    <div id="loading-screen">
+        <div class="loader-container">
+            <div class="loader-ring"></div>
+            <div class="loader-ring inner"></div>
+        </div>
+        <h2 class="glitch" data-text="INITIALIZING WORLD">INITIALIZING WORLD</h2>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="loading-progress"></div></div>
+        <p id="loading-text">Generating procedural chunks...</p>
+    </div>
+
+    <!-- 3D Canvas Renders Here -->
+    <div id="game-container"></div>
+
+    <!-- ========================================== -->
+    <!-- 2. IN-GAME HUD (HEADS UP DISPLAY)          -->
+    <!-- ========================================== -->
+    <div id="ui-layer">
+        
+        <!-- CROSSHAIR & HITMARKER -->
+        <div id="crosshair-container">
+            <div id="crosshair">
+                <div class="ch-line horizontal"></div>
+                <div class="ch-line vertical"></div>
+                <div class="ch-dot"></div>
+            </div>
+            <!-- Hitmarker (Hidden by default, flashes on hit) -->
+            <div id="hitmarker">
+                <div class="hm-line topleft"></div>
+                <div class="hm-line topright"></div>
+                <div class="hm-line botleft"></div>
+                <div class="hm-line botright"></div>
+            </div>
+        </div>
+
+        <!-- NOTIFICATION EVENT FEED (Mid-Left) -->
+        <div id="notification-feed">
+            <div class="notif-item highlight">Entered San Andreas Region</div>
+            <div class="notif-item">Weather updated: Thunderstorm</div>
+        </div>
+
+        <!-- INTERACTION PROMPT (Center offset) -->
+        <div id="interaction-prompt" class="glass-panel hidden">
+            <div class="key-btn">F</div>
+            <div class="prompt-details">
+                <span id="prompt-action">ENTER</span>
+                <span id="prompt-target">Sports Car</span>
+            </div>
+        </div>
+
+        <!-- TOP RIGHT: WEATHER, TIME, MONEY, WANTED LEVEL -->
+        <div id="top-right-hud">
+            <div class="status-row">
+                <div id="weather-panel" class="glass-panel stat-box">
+                    <span class="icon" id="weather-icon">⛅</span>
+                    <span id="weather-status">Clear</span>
+                    <span class="divider">|</span>
+                    <span id="game-time">14:00</span>
+                </div>
+                <div id="money-panel" class="glass-panel stat-box text-green">
+                    $ <span id="player-money">24,500</span>
+                </div>
+            </div>
+            <div id="wanted-level" class="glass-panel">
+                <span class="star active">★</span>
+                <span class="star active">★</span>
+                <span class="star">★</span>
+                <span class="star">★</span>
+                <span class="star">★</span>
+            </div>
+        </div>
+
+        <!-- BOTTOM LEFT: RADAR & VITALS -->
+        <div id="bottom-left-hud">
+            <!-- Mini-map / Radar -->
+            <div id="radar-container">
+                <div id="radar-map"></div>
+                <div id="radar-player-arrow"></div>
+                <div id="radar-border"></div>
+            </div>
+            
+            <div id="location-tracker" class="glass-panel">Downtown District</div>
+
+            <!-- Health & Armor Bars -->
+            <div id="player-vitals" class="glass-panel">
+                <div class="bar-container">
+                    <div class="bar-icon text-health">✚</div>
+                    <div class="bar-bg"><div id="health-bar" class="bar-fill health" style="width: 80%;"></div></div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar-icon text-armor">🛡</div>
+                    <div class="bar-bg"><div id="armor-bar" class="bar-fill armor" style="width: 50%;"></div></div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar-icon text-stamina">⚡</div>
+                    <div class="bar-bg"><div id="stamina-bar" class="bar-fill stamina" style="width: 100%;"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM RIGHT: WEAPON & VEHICLE STATS -->
+        <div id="bottom-right-hud">
+            <!-- Speedometer (Only visible when driving) -->
+            <div id="vehicle-hud" class="glass-panel hidden">
+                <div class="speed-metrics">
+                    <span id="vehicle-speed">124</span>
+                    <span class="speed-unit">KM/H</span>
+                </div>
+                <div class="gear-metrics">
+                    GEAR <span id="vehicle-gear">4</span>
+                </div>
+                <div class="rpm-bar-bg"><div id="rpm-bar" class="rpm-bar-fill" style="width: 70%;"></div></div>
+            </div>
+
+            <!-- Weapon & Ammo -->
+            <div id="weapon-hud" class="glass-panel">
+                <div class="weapon-graphic">
+                    <!-- Placeholder for weapon silhouette -->
+                    <div class="weapon-silhouette"></div>
+                </div>
+                <div class="weapon-info">
+                    <div id="weapon-name">TACTICAL RIFLE</div>
+                    <div class="ammo-count">
+                        <span id="ammo-current">30</span>
+                        <span class="ammo-divider">/</span>
+                        <span id="ammo-max">90</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 3. PAUSE MENU (ESC Key Trigger)            -->
+    <!-- ========================================== -->
+    <div id="pause-menu" class="hidden">
+        <div class="pause-overlay"></div>
+        <div class="pause-content">
+            <h1 class="pause-title">PAUSED</h1>
+            <ul class="pause-nav">
+                <li class="pause-btn active" id="btn-resume">RESUME</li>
+                <li class="pause-btn">MAP</li>
+                <li class="pause-btn">SETTINGS</li>
+                <li class="pause-btn">QUIT</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 4. ENGINE SCRIPTS (Load Order)             -->
+    <!-- ========================================== -->
+    <script src="physics.js"></script>
+    <script src="weather.js"></script>
+    <script src="map.js"></script>
+    <script src="entities.js"></script>
+    <script src="weapon.js"></script>
+    <script src="game.js"></script>
+
+</body>
+</html>

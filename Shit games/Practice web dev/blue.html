@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScrollLog | Warm Manhwa Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Base Colors */
+            --bg-cream: #fdf9f3;
+            --text-main: #4a4036;
+            --text-muted: #8b7d6b;
+            
+            /* Glass Parameters */
+            --glass-bg: rgba(255, 252, 245, 0.72);
+            --glass-border: rgba(210, 190, 160, 0.35);
+            --glass-shadow: 0 2px 20px rgba(180, 140, 100, 0.08);
+            
+            /* Shapes */
+            --radius-card: 20px;
+            --radius-button: 50px;
+            --radius-input: 14px;
+            
+            /* Theme 1: Honey (Default) */
+            --theme-honey: #D4820A;
+            --theme-rose: #C9546A;
+            --theme-sage: #5A8A6A;
+            --theme-periwinkle: #6B6FBF;
+            --theme-terracotta: #B85C38;
+
+            /* Active Theme Variables */
+            --accent: var(--theme-honey);
+            --accent-light: rgba(212, 130, 10, 0.12);
+            --accent-border: rgba(212, 130, 10, 0.25);
+            
+            --transition: 0.35s ease;
+        }
+
+        /* Theme Classes */
+        body.theme-honey { --accent: var(--theme-honey); --accent-light: rgba(212, 130, 10, 0.12); --accent-border: rgba(212, 130, 10, 0.25); }
+        body.theme-rose { --accent: var(--theme-rose); --accent-light: rgba(201, 84, 106, 0.12); --accent-border: rgba(201, 84, 106, 0.25); }
+        body.theme-sage { --accent: var(--theme-sage); --accent-light: rgba(90, 138, 106, 0.12); --accent-border: rgba(90, 138, 106, 0.25); }
+        body.theme-periwinkle { --accent: var(--theme-periwinkle); --accent-light: rgba(107, 111, 191, 0.12); --accent-border: rgba(107, 111, 191, 0.25); }
+        body.theme-terracotta { --accent: var(--theme-terracotta); --accent-light: rgba(184, 92, 56, 0.12); --accent-border: rgba(184, 92, 56, 0.25); }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-cream);
+            color: var(--text-main);
+            font-family: 'Nunito', sans-serif;
+            line-height: 1.6;
+            transition: all var(--transition);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem; /* Loose breathing layout */
+        }
+
+        /* Top Header & Theme Switcher */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'Lora', serif;
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--accent);
+            letter-spacing: -0.02em;
+        }
+
+        .theme-switcher {
+            display: flex;
+            gap: 12px;
+        }
+
+        .theme-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.25s ease, border var(--transition);
+        }
+        
+        .theme-dot:hover { transform: scale(1.15); }
+        .theme-dot.active { border-color: var(--text-main); transform: scale(1.1); }
+
+        /* Shared Glass Panel Styles */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: var(--radius-card);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color var(--transition);
+        }
+
+        .glass:hover {
+            transform: scale(1.02);
+            border-color: var(--accent-border);
+            box-shadow: 0 8px 24px rgba(180, 140, 100, 0.12);
+        }
+
+        /* Continue Reading Section */
+        .continue-reading {
+            display: flex;
+            gap: 2rem;
+            padding: 2rem;
+            align-items: center;
+        }
+
+        .continue-cover {
+            width: 140px;
+            height: 200px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #1a1a2e, #16213e); /* Placeholder for Solo Leveling Cover */
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .continue-cover::after {
+            content: "S L";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255,255,255,0.2);
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        .continue-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex-grow: 1;
+        }
+
+        .continue-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .continue-title {
+            font-family: 'Lora', serif;
+            font-size: 2.2rem;
+            font-weight: 500;
+            color: var(--text-main);
+            line-height: 1.2;
+        }
+
+        .continue-chapter {
+            font-size: 1.1rem;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        button {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 0.8rem 1.8rem;
+            border-radius: var(--radius-button);
+            font-family: 'Nunito', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: fit-content;
+            transition: all var(--transition);
+            box-shadow: 0 4px 12px var(--accent-light);
+        }
+
+        button:hover {
+            filter: brightness(1.05);
+            transform: translateY(-2px);
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .stat-card {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--accent);
+            line-height: 1;
+            margin-bottom: 0.2rem;
+            transition: color var(--transition);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Two Column Layout */
+        .main-columns {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 3rem;
+            align-items: start;
+        }
+
+        /* Rank List (Left) */
+        .rank-list-header {
+            font-family: 'Lora', serif;
+            font-size: 1.4rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+        }
+
+        .rank-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .rank-item {
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            cursor: grab;
+        }
+        
+        .rank-item.dragging {
+            opacity: 0.8;
+            transform: scale(1.04);
+            box-shadow: 0 15px 35px rgba(180, 140, 100, 0.15);
+            cursor: grabbing;
+        }
+
+        .rank-number {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--accent);
+            width: 30px;
+            text-align: center;
+        }
+
+        .rank-cover {
+            width: 60px;
+            height: 85px;
+            border-radius: 8px;
+            background: #e2dcd2;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease;
+        }
+
+        /* Slight Hand-drawn tilt */
+        .rank-item:nth-child(odd) .rank-cover { transform: rotate(-1deg); }
+        .rank-item:nth-child(even) .rank-cover { transform: rotate(1deg); }
+        
+        /* Mock cover gradients */
+        .cover-eleceed { background: linear-gradient(135deg, #ff9a9e, #fecfef); }
+        .cover-office { background: linear-gradient(135deg, #a1c4fd, #c2e9fb); }
+
+        .rank-info {
+            flex-grow: 1;
+        }
+
+        .rank-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.2rem;
+        }
+
+        .rank-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Pastel Pill Badges */
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.2rem 0.8rem;
+            border-radius: 50px;
+            background: var(--accent-light);
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Right Column Elements */
+        .sidebar-section {
+            margin-bottom: 2.5rem;
+        }
+        
+        .sidebar-title {
+            font-family: 'Lora', serif;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 1rem 1.2rem;
+            border-radius: var(--radius-input);
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            font-family: 'Nunito', sans-serif;
+            font-size: 1rem;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-light);
+        }
+
+        /* Mood Tags - Puffy Pill Chips */
+        .mood-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+
+        .mood-tag {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(180, 140, 100, 0.04);
+            transition: all 0.25s ease;
+        }
+
+        .mood-tag:hover {
+            background: var(--accent-light);
+            color: var(--accent);
+            border-color: var(--accent-border);
+            transform: translateY(-1px);
+        }
+        
+        .mood-tag.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            .main-columns { grid-template-columns: 1fr; }
+            .stats-row { grid-template-columns: 1fr; }
+            .continue-reading { flex-direction: column; text-align: center; }
+            .continue-info { align-items: center; }
+        }
+    </style>
+</head>
+<body class="theme-honey">
+
+    <div class="container">
+        <header>
+            <div class="logo">ScrollLog</div>
+            <div class="theme-switcher">
+                <div class="theme-dot active" data-theme="honey" style="background: #D4820A;"></div>
+                <div class="theme-dot" data-theme="rose" style="background: #C9546A;"></div>
+                <div class="theme-dot" data-theme="sage" style="background: #5A8A6A;"></div>
+                <div class="theme-dot" data-theme="periwinkle" style="background: #6B6FBF;"></div>
+                <div class="theme-dot" data-theme="terracotta" style="background: #B85C38;"></div>
+            </div>
+        </header>
+
+        <div class="glass continue-reading">
+            <div class="continue-cover"></div>
+            <div class="continue-info">
+                <span class="continue-label">Currently Reading</span>
+                <h1 class="continue-title">Solo Leveling</h1>
+                <div class="continue-chapter">Chapter 142</div>
+                <button>Resume Reading</button>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="glass stat-card">
+                <div class="stat-number">84</div>
+                <div class="stat-label">Read</div>
+            </div>
+            <div class="glass stat-card">
+                <div class="stat-number">12</div>
+                <div class="stat-label">Ongoing</div>
+            </div>
+            <div class="glass stat-card">
+                <div class="stat-number">5</div>
+                <div class="stat-label">On Hold</div>
+            </div>
+        </div>
+
+        <div class="main-columns">
+            
+            <div>
+                <h2 class="rank-list-header">Top Ranked</h2>
+                <div class="rank-list" id="rankList">
+                    
+                    <div class="glass rank-item" draggable="true">
+                        <div class="rank-number">1</div>
+                        <div class="rank-cover cover-eleceed"></div>
+                        <div class="rank-info">
+                            <div class="rank-title">Eleceed</div>
+                            <div class="rank-meta">Action • Comedy</div>
+                        </div>
+                        <div class="badge">Ongoing</div>
+                    </div>
+
+                    <div class="glass rank-item" draggable="true">
+                        <div class="rank-number">2</div>
+                        <div class="rank-cover cover-office"></div>
+                        <div class="rank-info">
+                            <div class="rank-title">My Office Noona</div>
+                            <div class="rank-meta">Romance • Drama</div>
+                        </div>
+                        <div class="badge">Finished</div>
+                    </div>
+
+                    <div class="glass rank-item" draggable="true">
+                        <div class="rank-number">3</div>
+                        <div class="rank-cover" style="background: linear-gradient(135deg, #d4fc79, #96e6a1);"></div>
+                        <div class="rank-info">
+                            <div class="rank-title">The Greatest Estate Developer</div>
+                            <div class="rank-meta">Fantasy • Comedy</div>
+                        </div>
+                        <div class="badge">Ongoing</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <aside>
+                <div class="sidebar-section">
+                    <input type="text" placeholder="Search your library...">
+                </div>
+
+                <div class="sidebar-section">
+                    <h3 class="sidebar-title">Vibe & Mood</h3>
+                    <div class="mood-tags">
+                        <div class="mood-tag active">Action-packed</div>
+                        <div class="mood-tag">Cozy slice-of-life</div>
+                        <div class="mood-tag">World-building</div>
+                        <div class="mood-tag">Slow burn</div>
+                        <div class="mood-tag">Overpowered</div>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </div>
+
+    <script>
+        // --- Theme Switcher Logic ---
+        const themeDots = document.querySelectorAll('.theme-dot');
+        const body = document.body;
+
+        themeDots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                // Remove active class from all dots
+                themeDots.forEach(d => d.classList.remove('active'));
+                // Add active class to clicked dot
+                dot.classList.add('active');
+                
+                // Clear existing theme classes
+                body.className = '';
+                // Add new theme class
+                body.classList.add(`theme-${dot.dataset.theme}`);
+            });
+        });
+
+        // --- Drag to Rank Logic (Warm shadow lift) ---
+        const list = document.getElementById('rankList');
+        let draggedItem = null;
+
+        list.addEventListener('dragstart', (e) => {
+            draggedItem = e.target.closest('.rank-item');
+            if (!draggedItem) return;
+            
+            // Add a slight delay to allow the drag image to generate before changing styles
+            setTimeout(() => {
+                draggedItem.classList.add('dragging');
+            }, 0);
+        });
+
+        list.addEventListener('dragend', () => {
+            if (draggedItem) {
+                draggedItem.classList.remove('dragging');
+                draggedItem = null;
+                updateRankNumbers();
+            }
+        });
+
+        list.addEventListener('dragover', (e) => {
+            e.preventDefault(); // Necessary to allow dropping
+            const afterElement = getDragAfterElement(list, e.clientY);
+            const currentItem = document.querySelector('.dragging');
+            
+            if (currentItem) {
+                if (afterElement == null) {
+                    list.appendChild(currentItem);
+                } else {
+                    list.insertBefore(currentItem, afterElement);
+                }
+            }
+        });
+
+        // Helper to determine placement during drag
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.rank-item:not(.dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        // Update the big numbers dynamically if reordered
+        function updateRankNumbers() {
+            const items = list.querySelectorAll('.rank-item');
+            items.forEach((item, index) => {
+                item.querySelector('.rank-number').innerText = index + 1;
+            });
+        }
+
+        // --- Interactive Mood Tags ---
+        const moodTags = document.querySelectorAll('.mood-tag');
+        moodTags.forEach(tag => {
+            tag.addEventListener('click', () => {
+                tag.classList.toggle('active');
+            });
+        });
+    </script>
+</body>
+</html>

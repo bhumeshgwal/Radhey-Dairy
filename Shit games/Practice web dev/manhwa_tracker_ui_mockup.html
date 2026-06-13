@@ -1,0 +1,734 @@
+<!DOCTYPE html1>
+<html lang="en" data-theme="mist">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScrollLog - Manhwa Tracker</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            /* Base Colors */
+            --bg-color: #f7f8fc;
+            --text-main: #1a1a24;
+            --text-secondary: #6e6e7a;
+            --text-tertiary: #9ea0ab;
+            
+            /* Glass Properties */
+            --glass-bg: rgba(255, 255, 255, 0.68);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --glass-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+            --glass-blur: blur(18px);
+            
+            /* Default Theme: Morning Mist */
+            --accent: #5B8CFF;
+            --accent-rgb: 91, 140, 255;
+            
+            /* Layout */
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 10px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Themes */
+        [data-theme="sage"] { --accent: #4CAF85; --accent-rgb: 76, 175, 133; }
+        [data-theme="sakura"] { --accent: #E8729A; --accent-rgb: 232, 114, 154; }
+        [data-theme="amber"] { --accent: #F0A500; --accent-rgb: 240, 165, 0; }
+        [data-theme="slate"] { --accent: #6B7FD4; --accent-rgb: 107, 127, 212; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Ambient Background Blob */
+        .ambient-blob {
+            position: fixed;
+            top: -20vh;
+            right: -10vw;
+            width: 70vw;
+            height: 70vw;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(var(--accent-rgb), 0.12) 0%, transparent 65%);
+            filter: blur(60px);
+            z-index: -1;
+            pointer-events: none;
+            transition: background 0.5s ease;
+        }
+
+        /* Glass Utility */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: var(--radius-lg);
+            transition: var(--transition);
+        }
+
+        .glass:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Theme Switcher */
+        .theme-switcher {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            display: flex;
+            gap: 12px;
+            padding: 10px 16px;
+            border-radius: 30px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+        }
+
+        .theme-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .theme-dot:hover { transform: scale(1.2); }
+        .theme-dot.active { border: 2px solid white; box-shadow: 0 0 0 2px rgba(0,0,0,0.1); }
+
+        /* Main Layout */
+        .app-container {
+            display: flex;
+            width: 100%;
+            max-width: 1440px;
+            padding: 24px;
+            gap: 24px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 240px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 32px 24px;
+            height: calc(100vh - 48px);
+            position: sticky;
+            top: 24px;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 48px;
+            letter-spacing: -0.5px;
+        }
+        .logo i { color: var(--accent); }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: rgba(var(--accent-rgb), 0.05);
+            color: var(--text-main);
+        }
+
+        .nav-item.active {
+            background: rgba(var(--accent-rgb), 0.1);
+            color: var(--accent);
+            font-weight: 600;
+            border: 1px solid rgba(var(--accent-rgb), 0.2);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(255,255,255,0.8);
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e0eafc, #cfdef3);
+            border: 2px solid white;
+        }
+        .user-info h4 { font-size: 14px; font-weight: 600; }
+        .user-info p { font-size: 12px; color: var(--text-secondary); }
+
+        /* Main Content */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        /* Top Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .stat-card {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .stat-label i { width: 16px; height: 16px; color: var(--accent); }
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+
+        /* Continue Reading */
+        .continue-reading {
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .cr-thumb {
+            width: 120px;
+            height: 160px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(to bottom right, #2a2a35, #1a1a24);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        .cr-thumb::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+        }
+
+        .cr-info { flex-grow: 1; }
+        .cr-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .cr-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+        }
+        .cr-chapter {
+            color: var(--text-secondary);
+            font-size: 15px;
+            margin-bottom: 24px;
+        }
+        
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+            box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(var(--accent-rgb), 0.4);
+            filter: brightness(1.05);
+        }
+
+        /* Lower Grid (Collection & Search) */
+        .lower-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .panel-header h2 { font-size: 18px; font-weight: 600; }
+
+        /* Status Filter Pill */
+        .status-filter {
+            display: flex;
+            background: rgba(255,255,255,0.5);
+            border: 1px solid rgba(255,255,255,0.8);
+            border-radius: 30px;
+            padding: 4px;
+        }
+        .filter-btn {
+            border: none;
+            background: none;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .filter-btn.active {
+            background: white;
+            color: var(--text-main);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        /* Collection List */
+        .collection-panel { padding: 24px; }
+        .draggable-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .list-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px;
+            background: rgba(255,255,255,0.4);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: var(--radius-md);
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+        .list-item:active { cursor: grabbing; }
+        .list-item:hover { background: rgba(255,255,255,0.8); }
+        .list-item.dragging {
+            opacity: 0.5;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            transform: scale(1.02);
+        }
+
+        .item-rank {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent);
+            width: 30px;
+            text-align: center;
+        }
+
+        .item-thumb {
+            width: 48px;
+            height: 64px;
+            border-radius: 8px;
+            background: #e0e0e0;
+            object-fit: cover;
+        }
+
+        .item-info { flex-grow: 1; }
+        .item-info h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+        
+        .tags { display: flex; gap: 6px; }
+        .tag {
+            font-size: 11px;
+            padding: 4px 8px;
+            background: rgba(255,255,255,0.6);
+            border: 1px solid rgba(255,255,255,0.9);
+            border-radius: 20px;
+            color: var(--text-secondary);
+        }
+
+        .badge {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: rgba(var(--accent-rgb), 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(var(--accent-rgb), 0.2);
+        }
+
+        /* Search Panel */
+        .search-panel { padding: 24px; }
+        
+        .search-input-wrapper {
+            position: relative;
+            margin-bottom: 24px;
+        }
+        .search-input-wrapper i {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-tertiary);
+            width: 18px;
+        }
+        .search-input {
+            width: 100%;
+            padding: 14px 14px 14px 44px;
+            border: 1px solid rgba(255,255,255,0.9);
+            background: rgba(255,255,255,0.5);
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition);
+        }
+        .search-input:focus {
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
+        }
+
+        .search-suggestions h3 {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .suggestion-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.03);
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .suggestion-item:hover { color: var(--accent); }
+        .suggestion-item i { width: 16px; color: var(--text-tertiary); }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .lower-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .app-container { flex-direction: column; padding: 16px; }
+            .sidebar { width: 100%; height: auto; position: static; padding: 20px; }
+            .nav-links { flex-direction: row; flex-wrap: wrap; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .continue-reading { flex-direction: column; text-align: center; }
+            .cr-thumb { width: 160px; height: 210px; }
+            .theme-switcher { top: 16px; right: 16px; }
+        }
+
+        /* Mock Gradients for Images */
+        .thumb-1 { background: linear-gradient(120deg, #f6d365 0%, #fda085 100%); }
+        .thumb-2 { background: linear-gradient(120deg, #84fab0 0%, #8fd3f4 100%); }
+        .thumb-3 { background: linear-gradient(120deg, #a18cd1 0%, #fbc2eb 100%); }
+        .thumb-4 { background: linear-gradient(120deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%); }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Background -->
+    <div class="ambient-blob"></div>
+
+    <!-- Theme Switcher -->
+    <div class="theme-switcher">
+        <button class="theme-dot active" data-theme="mist" style="background: #5B8CFF;" title="Morning Mist"></button>
+        <button class="theme-dot" data-theme="sage" style="background: #4CAF85;" title="Sage"></button>
+        <button class="theme-dot" data-theme="sakura" style="background: #E8729A;" title="Sakura"></button>
+        <button class="theme-dot" data-theme="amber" style="background: #F0A500;" title="Amber"></button>
+        <button class="theme-dot" data-theme="slate" style="background: #6B7FD4;" title="Slate"></button>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar glass">
+            <div class="logo">
+                <i data-lucide="book-open"></i>
+                ScrollLog
+            </div>
+            <nav class="nav-links">
+                <a href="#" class="nav-item active"><i data-lucide="layout-grid"></i> Dashboard</a>
+                <a href="#" class="nav-item"><i data-lucide="library"></i> Collection</a>
+                <a href="#" class="nav-item"><i data-lucide="compass"></i> Discover</a>
+                <a href="#" class="nav-item"><i data-lucide="bar-chart-2"></i> Statistics</a>
+                <a href="#" class="nav-item"><i data-lucide="settings"></i> Settings</a>
+            </nav>
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <div class="user-info">
+                    <h4>Jin Woo</h4>
+                    <p>Avid Reader</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card glass">
+                    <span class="stat-label"><i data-lucide="book-check"></i> Chapters Read</span>
+                    <span class="stat-value">1,284</span>
+                </div>
+                <div class="stat-card glass">
+                    <span class="stat-label"><i data-lucide="award"></i> Completed</span>
+                    <span class="stat-value">42</span>
+                </div>
+                <div class="stat-card glass">
+                    <span class="stat-label"><i data-lucide="clock"></i> Hours Logged</span>
+                    <span class="stat-value">318<span style="font-size: 16px; color: var(--text-tertiary); font-weight: 500;">h</span></span>
+                </div>
+            </div>
+
+            <!-- Hero Banner -->
+            <section class="continue-reading glass">
+                <div class="cr-thumb"></div>
+                <div class="cr-info">
+                    <span class="cr-label">Up Next</span>
+                    <h1 class="cr-title">Omniscient Reader's Viewpoint</h1>
+                    <p class="cr-chapter">Chapter 182 • The World After the Fall (3)</p>
+                    <button class="btn">
+                        <i data-lucide="play" style="width: 16px;"></i>
+                        Resume Reading
+                    </button>
+                </div>
+            </section>
+
+            <!-- Lower Section -->
+            <div class="lower-grid">
+                <!-- Collection List (Draggable) -->
+                <section class="collection-panel glass">
+                    <div class="panel-header">
+                        <h2>Top Rated</h2>
+                        <div class="status-filter">
+                            <button class="filter-btn active">All</button>
+                            <button class="filter-btn">Reading</button>
+                            <button class="filter-btn">Paused</button>
+                        </div>
+                    </div>
+                    
+                    <ul class="draggable-list" id="rank-list">
+                        <li class="list-item" draggable="true">
+                            <span class="item-rank">01</span>
+                            <div class="item-thumb thumb-1"></div>
+                            <div class="item-info">
+                                <h3>Solo Leveling</h3>
+                                <div class="tags">
+                                    <span class="tag">Action</span>
+                                    <span class="tag">Fantasy</span>
+                                </div>
+                            </div>
+                            <span class="badge">Completed</span>
+                        </li>
+                        <li class="list-item" draggable="true">
+                            <span class="item-rank">02</span>
+                            <div class="item-thumb thumb-2"></div>
+                            <div class="item-info">
+                                <h3>Wind Breaker</h3>
+                                <div class="tags">
+                                    <span class="tag">Sports</span>
+                                    <span class="tag">Drama</span>
+                                </div>
+                            </div>
+                            <span class="badge">Reading</span>
+                        </li>
+                        <li class="list-item" draggable="true">
+                            <span class="item-rank">03</span>
+                            <div class="item-thumb thumb-3"></div>
+                            <div class="item-info">
+                                <h3>Eleceed</h3>
+                                <div class="tags">
+                                    <span class="tag">Comedy</span>
+                                    <span class="tag">Action</span>
+                                </div>
+                            </div>
+                            <span class="badge">Reading</span>
+                        </li>
+                        <li class="list-item" draggable="true">
+                            <span class="item-rank">04</span>
+                            <div class="item-thumb thumb-4"></div>
+                            <div class="item-info">
+                                <h3>Bastard</h3>
+                                <div class="tags">
+                                    <span class="tag">Thriller</span>
+                                    <span class="tag">Psychological</span>
+                                </div>
+                            </div>
+                            <span class="badge">Completed</span>
+                        </li>
+                    </ul>
+                </section>
+
+                <!-- Search/Discover Panel -->
+                <section class="search-panel glass">
+                    <div class="panel-header" style="margin-bottom: 16px;">
+                        <h2>Quick Find</h2>
+                    </div>
+                    <div class="search-input-wrapper">
+                        <i data-lucide="search"></i>
+                        <input type="text" class="search-input" placeholder="Search titles, authors, or genres...">
+                    </div>
+                    
+                    <div class="search-suggestions">
+                        <h3>Trending Searches</h3>
+                        <div class="suggestion-item">
+                            <i data-lucide="trending-up"></i>
+                            Return of the Mount Hua Sect
+                        </div>
+                        <div class="suggestion-item">
+                            <i data-lucide="trending-up"></i>
+                            Tower of God
+                        </div>
+                        <div class="suggestion-item">
+                            <i data-lucide="history"></i>
+                            Lookism
+                        </div>
+                        <div class="suggestion-item">
+                            <i data-lucide="history"></i>
+                            Medical Return
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // --- Theme Switching Logic ---
+        const themeDots = document.querySelectorAll('.theme-dot');
+        const htmlElement = document.documentElement;
+
+        themeDots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                // Update active class
+                themeDots.forEach(d => d.classList.remove('active'));
+                dot.classList.add('active');
+                
+                // Set theme attribute
+                const theme = dot.getAttribute('data-theme');
+                htmlElement.setAttribute('data-theme', theme);
+            });
+        });
+
+        // --- Drag and Drop Logic ---
+        const list = document.getElementById('rank-list');
+        let draggedItem = null;
+
+        list.addEventListener('dragstart', (e) => {
+            draggedItem = e.target.closest('li');
+            // Slight delay to allow the drag image to be generated before hiding the original
+            setTimeout(() => {
+                draggedItem.classList.add('dragging');
+            }, 0);
+        });
+
+        list.addEventListener('dragend', () => {
+            draggedItem.classList.remove('dragging');
+            draggedItem = null;
+            updateRanks();
+        });
+
+        list.addEventListener('dragover', (e) => {
+            e.preventDefault(); // Necessary to allow dropping
+            
+            const afterElement = getDragAfterElement(list, e.clientY);
+            const currentDraggable = document.querySelector('.dragging');
+            
+            if (afterElement == null) {
+                list.appendChild(currentDraggable);
+            } else {
+                list.insertBefore(currentDraggable, afterElement);
+            }
+        });
+
+        // Calculate where to drop based on mouse Y position
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.list-item:not(.dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                // Find the middle of the element to determine if we hover above or below it
+                const offset = y - box.top - box.height / 2;
+                
+                // If cursor is above the middle, we want to insert before this child
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        // Update visual rank numbers after a drop
+        function updateRanks() {
+            const items = list.querySelectorAll('.list-item');
+            items.forEach((item, index) => {
+                const rankSpan = item.querySelector('.item-rank');
+                // Format as 01, 02, etc.
+                rankSpan.textContent = String(index + 1).padStart(2, '0');
+            });
+        }
+    </script>
+</body>
+</html>

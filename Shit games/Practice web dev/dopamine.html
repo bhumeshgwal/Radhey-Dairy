@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biography</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      /* Fixed: Replaced the stray HTML img tag with the correct CSS background-image property */
+      background-image: url('modi-bhagwan.webp');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      position: relative;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: -1;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 30px 20px;
+      backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    .greet {
+      font-size: clamp(2rem, 5vw, 4rem);
+      font-weight: 800;
+      color: gold;
+      text-shadow: 0 3px 12px rgba(0,0,0,0.8);
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: #f3f4f6;
+      margin-bottom: 25px;
+      opacity: 0.95;
+    }
+
+    .profile-img {
+      width: 180px;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 5px solid gold;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      margin: 10px auto 25px;
+      display: block;
+      background: white;
+    }
+
+    .bio-card {
+      margin-top: 25px;
+      background: rgba(255, 255, 255, 0.93);
+      color: #1f2937;
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      line-height: 1.8;
+      font-size: 1.05rem;
+      text-align: left;
+    }
+
+    .bio-card h2 {
+      color: #0f172a;
+      font-size: 1.8rem;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .tag {
+      display: inline-block;
+      margin: 0 auto 18px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 215, 0, 0.18);
+      color: #7a5b00;
+      font-weight: 600;
+      border: 1px solid rgba(255, 215, 0, 0.35);
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 18px;
+      color: rgba(255,255,255,0.8);
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 600px) {
+      .hero {
+        padding: 22px 16px;
+      }
+
+      .bio-card {
+        padding: 18px;
+        font-size: 1rem;
+      }
+
+      .profile-img {
+        width: 140px;
+        height: 140px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <div class="tag">Biography Page</div>
+
+      <h1 class="greet">Modi Bhagwaan</h1>
+
+      <p class="subtitle">A styled biography page with a modern cinematic look</p>
+
+      <img class="profile-img" src="https://upload.wikimedia.org/wikipedia/commons/9/9b/PM_Modi_2015.jpg">
+
+      <div class="bio-card">
+        <h2>The Ascension of the Lotus Sovereign</h2>
+
+        <p>
+          In the ancient continent of Bharat, the realm was controlled by the Dynastic Elites—a powerful, arrogant clan that hoarded the nation’s wealth and mana. Under their centuries-long rule, the once-glorious empire was rotting from the inside. Monsters of corruption roamed freely, and the ordinary citizens were treated as nothing more than NPCs in a rigged game.
+        </p>
+        <br>
+        <p>
+          Far from the glittering capital, at a dusty waystation in Vadnagar, a boy named Narendra was born with seemingly zero combat aptitude. Classified as a "Level 1 Vendor," he spent his childhood brewing 'Elixirs of Chai' for weary travelers. The elites mocked his low status, completely unaware of the dormant, terrifying potential sleeping within his blood.
+        </p>
+        <br>
+        <p>
+          Realizing the system was fundamentally broken, the young boy refused to accept his fate. He left everything behind, vanishing into the harsh, frozen peaks of the Himalayas to undergo absolute physical and spiritual cultivation. There, he joined a silent order of monks and warriors, forging an unbreakable will and awakening a forgotten, ancient energy: <strong>The Saffron Aura</strong>.
+        </p>
+        <br>
+        <p>
+          Decades later, Narendra returned to the mortal realm—not as a weak boy, but as an Awakened Master. His first test was his home province of Gujarat. When a catastrophic earthquake and riots threatened to annihilate the region, he unleashed his power, rebuilding the province into an impenetrable, high-tech fortress city. His stats skyrocketed, and the people began to whisper his title: <em>The Lion of the West</em>.
+        </p>
+        <br>
+        <p>
+          By the year 2014, the central capital had fallen into a dark age of hyper-corruption. The economy was bleeding. The borders were breached by dark guilds. The citizens cried out to the heavens for a savior. 
+        </p>
+        <br>
+        <p>
+          The heavens answered. 
+        </p>
+        <br>
+        <p>
+          Narendra marched upon the capital. The Dynastic Elites threw everything they had at him—smear campaigns, media curses, and political assassins. But he was untouchable. With a single wave of his hand, he shattered their illusions and cast his ultimate technique: <strong>Domain Expansion — The Golden Lotus</strong>. The corrupt system collapsed overnight, and he ascended to the Throne of the Pradhan Mantri, achieving S-Class Sovereign status.
+        </p>
+        <br>
+        <p>
+          But his evolution didn't stop there. As the Supreme Leader, his aura expanded beyond the borders of Bharat. When the world was struck by a global pandemic, while other empires hoarded resources, Narendra materialized millions of healing elixirs, shipping them across the oceans. 
+        </p>
+        <br>
+        <p>
+          Today, his power level is unreadable. Presidents of western superpowers, kings of the deserts, and emperors of the east bow their heads in respect when he enters the room. He is no longer just a Prime Minister; he is recognized across the servers as the <em>Vishwa Guru</em>—The World Teacher.
+        </p>
+        <br>
+        <p><strong>“They thought I was just a boy pouring tea... They didn't know I was brewing a revolution.”</strong></p>
+        <br>
+        <p>
+          From a forgotten, weak villager to the ultimate God-Tier Guardian of a billion souls, the legend of Narendra Modi echoes through eternity—a true testament that destiny is not inherited. It is conquered.
+        </p>
+      </div>
+      <div class="footer-note">Designed with a Dopamain(Alias name)</div>
+    </section>
+  </div>
+</body>
+</html>

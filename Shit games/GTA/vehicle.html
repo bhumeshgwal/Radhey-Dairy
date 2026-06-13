@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Project - Vehicle Module</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #0f172a;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            text-align: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+        h1 { font-size: 1.5rem; color: #38bdf8; margin-bottom: 5px; }
+        select {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background-color: #1e293b;
+            color: #f8fafc;
+            border: 2px solid #38bdf8;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            pointer-events: auto;
+        }
+        #canvas-container {
+            width: 800px;
+            height: 500px;
+            background-color: #1e293b;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+    </style>
+    <!-- Include Three.js and OBJLoader via UNPKG Free CDN -->
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.160.0/examples/js/loaders/OBJLoader.js"></script>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <h1>VEHICLE GARAGE</h1>
+        <p>Module 2: 3D Asset Validation</p>
+        <select id="vehicleSelect">
+            <option value="sedan.obj">1. Urban Sedan</option>
+            <option value="sports.obj">2. Neon GT Sports Car</option>
+            <option value="suv.obj">3. Offroad SUV</option>
+            <option value="pickup.obj">4. Payload Pickup Truck</option>
+            <option value="delivery.obj">5. Cargo Delivery Van</option>
+            <option value="truck.obj">6. Heavy Semi-Truck</option>
+            <option value="bus.obj">7. Transit City Bus</option>
+            <option value="hatchback.obj">8. Compact Hatchback</option>
+            <option value="police.obj">9. Interceptor Police Cruiser</option>
+            <option value="ambulance.obj">10. Emergency Ambulance</option>
+        </select>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script>
+        const container = document.getElementById('canvas-container');
+        let scene, camera, renderer, currentModel;
+
+        // 1. Setup 3D Environment Space
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1e293b);
+
+            camera = new THREE.PerspectiveCamera(45, 800 / 500, 0.1, 100);
+            camera.position.set(5, 4, 7);
+            camera.lookAt(0, 0.5, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(800, 500);
+            container.appendChild(renderer.domElement);
+
+            // Lighting Setup
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 7);
+            scene.add(directionalLight);
+
+            // Simple platform grid ground
+            const gridHelper = new THREE.GridHelper(10, 10, 0x38bdf8, 0x334155);
+            scene.add(gridHelper);
+
+            // Event Listener for switching cars
+            document.getElementById('vehicleSelect').addEventListener('change', (e) => {
+                loadVehicleModel(e.target.value);
+            });
+
+            // Load Default first model
+            loadVehicleModel('sedan.obj');
+            animate();
+        }
+
+        // 2. Model Loading Core Logic
+        function loadVehicleModel(fileName) {
+            if (currentModel) scene.remove(currentModel);
+
+            const loader = new THREE.OBJLoader();
+            
+            // Notice: When running locally, models must be placed in a 'models/' subfolder or next to the file.
+            loader.load(
+                'models/' + fileName,
+                function (object) {
+                    currentModel = object;
+                    
+                    // Center the asset geometry completely
+                    const box = new THREE.Box3().setFromObject(currentModel);
+                    const center = box.getCenter(new THREE.Vector3());
+                    currentModel.position.x += (currentModel.position.x - center.x);
+                    currentModel.position.z += (currentModel.position.z - center.z);
+                    currentModel.position.y = 0; // Snap to grid base ground
+
+                    scene.add(currentModel);
+                },
+                function (xhr) { console.log((xhr.loaded / xhr.total * 100) + '% loaded'); },
+                function (error) {
+                    console.log('An error occurred loading the model. Generating visual placeholder block instead.');
+                    generateFallbackBox();
+                }
+            );
+        }
+
+        // Fallback visual indicator in case files aren't in paths yet
+        function generateFallbackBox() {
+            const geometry = new THREE.BoxGeometry(2.5, 1.2, 1.4);
+            const material = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, wireframe: false });
+            currentModel = new THREE.Mesh(geometry, material);
+            currentModel.position.y = 0.6;
+            scene.add(currentModel);
+        }
+
+        // 3. Frame Update Loop
+        function animate() {
+            requestAnimationFrame(animate);
+            if (currentModel) {
+                currentModel.rotation.y += 0.01; // Smoothly spin car showcase
+            }
+            renderer.render(scene, camera);
+        }
+
+        init();
+    </script>
+</body>
+</html>

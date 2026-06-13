@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ink">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScrollLog - Editorial Tracker</title>
+    
+    <!-- Fonts: DM Sans for UI, Playfair Display for Editorial elements -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"DM Sans"', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        base: {
+                            white: '#ffffff',
+                            black: '#1a1a1a',
+                            dark: '#333333',
+                            mid: '#888888',
+                            light: '#f5f5f5',
+                            border: '#eaeaea'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* CSS Variables for Theming */
+        :root {
+            --accent: #2D1B69; /* Default Ink Purple */
+            --glass-bg: rgba(255, 255, 255, 0.72);
+            --glass-border: rgba(0, 0, 0, 0.08);
+            --bg-body: #ffffff;
+            --text-main: #1a1a1a;
+        }
+
+        [data-theme="sage"] { --accent: #6B7A64; }
+        [data-theme="blush"] { --accent: #A5737A; }
+        [data-theme="slate"] { --accent: #5C6A78; }
+        [data-theme="sepia"] { --accent: #8C6A53; --bg-body: #FFFCFA; }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            transition: background-color 0.4s ease;
+        }
+
+        /* Editorial Typography & Layout */
+        .vertical-text {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            letter-spacing: 0.2em;
+        }
+
+        .massive-number {
+            font-family: 'Playfair Display', serif;
+            font-size: 140px;
+            font-weight: 200;
+            color: var(--bg-body);
+            -webkit-text-stroke: 1px #f0f0f0; /* Very subtle outline to blend into white */
+            position: absolute;
+            left: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 0;
+            pointer-events: none;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+        
+        [data-theme="sepia"] .massive-number {
+             -webkit-text-stroke: 1px #eee9e3;
+        }
+
+        /* Glassmorphism Elements */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.04);
+            z-index: 10;
+        }
+
+        /* Custom Input */
+        .search-input {
+            border: none;
+            border-bottom: 1px solid var(--text-main);
+            background: transparent;
+            outline: none;
+            border-radius: 0;
+            transition: border-color 0.3s ease;
+        }
+        .search-input:focus {
+            border-color: var(--accent);
+        }
+        
+        .search-dropdown {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-10px);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .search-dropdown.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        /* Drag and Drop Styles */
+        .rank-item {
+            position: relative;
+            z-index: 1;
+            background: transparent;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+        .rank-item.dragging {
+            opacity: 0.4;
+            transform: scale(0.98);
+        }
+        .rank-item.drag-over {
+            border-top: 2px solid var(--accent);
+        }
+        
+        /* Subtle interactions */
+        .hover-underline {
+            position: relative;
+        }
+        .hover-underline::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 1px;
+            bottom: 0;
+            left: 0;
+            background-color: var(--accent);
+            transition: width 0.3s ease;
+        }
+        .hover-underline:hover::after {
+            width: 100%;
+        }
+
+        .text-accent { color: var(--accent); }
+        .bg-accent { background-color: var(--accent); }
+        .border-accent { border-color: var(--accent); }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e0e0e0; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #cccccc; }
+        
+        /* Tags */
+        .mood-tag {
+            border: 1px solid var(--text-main);
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-radius: 99px;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+        .mood-tag:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body class="antialiased font-sans min-h-screen selection:bg-gray-200 selection:text-black">
+
+    <!-- Layout Grid -->
+    <div class="flex min-h-screen">
+        
+        <!-- Left Sidebar (Editorial Spine) -->
+        <aside class="hidden md:flex w-20 border-r border-base-border flex-col items-center py-12 shrink-0 fixed h-screen z-20">
+            <div class="h-4 w-4 bg-black rounded-full mb-16"></div>
+            
+            <div class="flex-1 flex justify-center items-center">
+                <span class="vertical-text text-xs text-base-mid uppercase font-medium tracking-widest">
+                    Collection / 2026
+                </span>
+            </div>
+
+            <!-- Mini Progress Indicators -->
+            <div class="flex flex-col gap-4 mt-auto">
+                <div class="w-1 h-8 bg-base-light rounded-full relative overflow-hidden">
+                    <div class="absolute bottom-0 left-0 w-full bg-accent" style="height: 80%;"></div>
+                </div>
+                <div class="w-1 h-8 bg-base-light rounded-full relative overflow-hidden">
+                    <div class="absolute bottom-0 left-0 w-full bg-accent" style="height: 45%;"></div>
+                </div>
+                <div class="w-1 h-8 bg-base-light rounded-full relative overflow-hidden">
+                    <div class="absolute bottom-0 left-0 w-full bg-accent" style="height: 12%;"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 md:ml-20 w-full relative">
+            
+            <!-- Floating Theme Switcher -->
+            <div class="absolute top-6 right-6 lg:top-10 lg:right-12 glass-panel rounded-full px-4 py-2 flex items-center gap-3">
+                <span class="text-[10px] uppercase tracking-widest text-base-mid mr-2">Theme</span>
+                <button onclick="setTheme('ink')" class="w-4 h-4 rounded-full bg-[#2D1B69] ring-2 ring-transparent focus:ring-base-border transition-all theme-btn" data-theme-btn="ink"></button>
+                <button onclick="setTheme('sage')" class="w-4 h-4 rounded-full bg-[#6B7A64] ring-2 ring-transparent focus:ring-base-border transition-all theme-btn" data-theme-btn="sage"></button>
+                <button onclick="setTheme('blush')" class="w-4 h-4 rounded-full bg-[#A5737A] ring-2 ring-transparent focus:ring-base-border transition-all theme-btn" data-theme-btn="blush"></button>
+                <button onclick="setTheme('slate')" class="w-4 h-4 rounded-full bg-[#5C6A78] ring-2 ring-transparent focus:ring-base-border transition-all theme-btn" data-theme-btn="slate"></button>
+                <button onclick="setTheme('sepia')" class="w-4 h-4 rounded-full bg-[#8C6A53] ring-2 ring-transparent focus:ring-base-border transition-all theme-btn" data-theme-btn="sepia"></button>
+            </div>
+
+            <div class="max-w-6xl mx-auto px-6 py-10 lg:py-16">
+                
+                <!-- Header -->
+                <header class="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 gap-8">
+                    <div>
+                        <h1 class="font-serif text-4xl lg:text-5xl italic tracking-tight text-base-black mb-2">ScrollLog.</h1>
+                        <p class="text-sm text-base-mid">Curated graphic narratives.</p>
+                    </div>
+                    
+                    <!-- Search Component -->
+                    <div class="relative w-full md:w-64">
+                        <div class="flex items-center">
+                            <i class="ph ph-magnifying-glass text-base-mid mr-2"></i>
+                            <input type="text" id="searchInput" placeholder="Search library..." class="search-input w-full py-2 text-sm text-base-black placeholder:text-base-border">
+                        </div>
+                        
+                        <!-- Glass Search Results -->
+                        <div id="searchDropdown" class="search-dropdown absolute top-full left-0 w-full mt-4 glass-panel rounded-xl p-4">
+                            <p class="text-[10px] uppercase tracking-widest text-base-mid mb-3">Results</p>
+                            <ul class="space-y-3">
+                                <li class="flex items-center gap-3 cursor-pointer group">
+                                    <div class="w-8 h-10 bg-base-light rounded flex-shrink-0 overflow-hidden">
+                                        <img src="https://images.unsplash.com/photo-1618519764620-7403abdbdf9c?auto=format&fit=crop&q=80&w=100&h=140" class="w-full h-full object-cover opacity-60 grayscale group-hover:grayscale-0 transition-all" alt="">
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-serif text-base-black group-hover:text-accent transition-colors">Omniscient Reader</p>
+                                        <p class="text-xs text-base-mid">Ch. 182</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-center gap-3 cursor-pointer group">
+                                    <div class="w-8 h-10 bg-base-light rounded flex-shrink-0 overflow-hidden">
+                                        <img src="https://images.unsplash.com/photo-1541963463532-d68292c34b19?auto=format&fit=crop&q=80&w=100&h=140" class="w-full h-full object-cover opacity-60 grayscale group-hover:grayscale-0 transition-all" alt="">
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-serif text-base-black group-hover:text-accent transition-colors">Solo Leveling</p>
+                                        <p class="text-xs text-base-mid">Completed</p>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Top Stats Row (Typography Focus) -->
+                <div class="flex flex-wrap gap-12 lg:gap-24 border-b border-base-border pb-8 mb-16">
+                    <div class="flex flex-col">
+                        <span class="font-serif text-5xl lg:text-6xl text-base-black">42</span>
+                        <span class="text-[10px] font-medium tracking-[0.2em] text-base-mid uppercase mt-2">Active Titles</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="font-serif text-5xl lg:text-6xl text-base-black">18.4<span class="text-3xl text-base-mid">k</span></span>
+                        <span class="text-[10px] font-medium tracking-[0.2em] text-base-mid uppercase mt-2">Chapters Read</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="font-serif text-5xl lg:text-6xl text-accent">1</span>
+                        <span class="text-[10px] font-medium tracking-[0.2em] text-base-mid uppercase mt-2">Daily Streak</span>
+                    </div>
+                </div>
+
+                <!-- Main Layout Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
+                    
+                    <!-- Left Column: Ranking List -->
+                    <div class="lg:col-span-8 relative">
+                        
+                        <!-- Status Filter -->
+                        <div class="flex gap-8 mb-10 text-sm">
+                            <button class="text-base-black font-medium border-b border-black pb-1">Reading</button>
+                            <button class="text-base-mid hover:text-base-black transition-colors pb-1">Completed</button>
+                            <button class="text-base-mid hover:text-base-black transition-colors pb-1">Plan to Read</button>
+                        </div>
+
+                        <!-- Drag-Rank List -->
+                        <ul id="rankingList" class="relative">
+                            <!-- Items generated via JS to handle numbers -->
+                        </ul>
+                    </div>
+
+                    <!-- Right Column: Glass Feature Panel -->
+                    <div class="lg:col-span-4 relative mt-10 lg:mt-0">
+                        
+                        <!-- Sticky Container -->
+                        <div class="sticky top-24">
+                            <div class="glass-panel rounded-2xl p-6 lg:p-8 relative overflow-hidden group">
+                                
+                                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                                    <i class="ph-fill ph-bookmark-simple text-6xl text-accent"></i>
+                                </div>
+
+                                <h3 class="text-[10px] font-bold tracking-[0.2em] uppercase text-base-mid mb-6">Continue Reading</h3>
+                                
+                                <div class="aspect-[3/4] w-full bg-base-light mb-6 overflow-hidden rounded-lg">
+                                    <img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=600&h=800" alt="Cover" class="w-full h-full object-cover opacity-90 filter mix-blend-multiply">
+                                </div>
+                                
+                                <h2 class="font-serif text-2xl lg:text-3xl text-base-black mb-1 leading-tight">The Horizon</h2>
+                                <p class="text-sm text-base-mid mb-6">Jeong Ji-Hoon</p>
+
+                                <div class="space-y-2 mb-8">
+                                    <div class="flex justify-between text-xs text-base-black">
+                                        <span>Chapter 14</span>
+                                        <span>21</span>
+                                    </div>
+                                    <div class="w-full h-[2px] bg-base-border rounded-full overflow-hidden">
+                                        <div class="h-full bg-accent" style="width: 66%;"></div>
+                                    </div>
+                                </div>
+
+                                <button class="w-full py-3 border border-base-black text-sm uppercase tracking-widest hover:bg-base-black hover:text-white transition-colors duration-300">
+                                    Resume
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- Data ---
+        const initialData = [
+            { id: '1', title: 'Vagabond', author: 'Takehiko Inoue', ch: '327', tags: ['Seinen', 'Historical', 'Art'], cover: 'https://images.unsplash.com/photo-1520004434532-668416a08753?auto=format&fit=crop&q=80&w=200&h=200' },
+            { id: '2', title: 'Omniscient Reader', author: 'Sing Shong', ch: '182', tags: ['Action', 'Fantasy'], cover: 'https://images.unsplash.com/photo-1618519764620-7403abdbdf9c?auto=format&fit=crop&q=80&w=200&h=200' },
+            { id: '3', title: 'Berserk', author: 'Kentaro Miura', ch: '373', tags: ['Dark Fantasy', 'Masterpiece'], cover: 'https://images.unsplash.com/photo-1595856417539-72f534887ab6?auto=format&fit=crop&q=80&w=200&h=200' },
+            { id: '4', title: 'Goodnight Punpun', author: 'Inio Asano', ch: '147', tags: ['Psychological', 'Slice of Life'], cover: 'https://images.unsplash.com/photo-1518605368461-1ee71165920f?auto=format&fit=crop&q=80&w=200&h=200' },
+            { id: '5', title: 'Blue Period', author: 'Tsubasa Yamaguchi', ch: '64', tags: ['Art', 'Drama'], cover: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&q=80&w=200&h=200' }
+        ];
+
+        // --- Theme Management ---
+        function setTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            
+            // Update active state on buttons
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.classList.remove('ring-base-dark');
+                if(btn.dataset.themeBtn === themeName) {
+                    btn.classList.add('ring-base-dark');
+                }
+            });
+        }
+        // Initialize default theme active state
+        setTheme('ink');
+
+        // --- Search Simulation ---
+        const searchInput = document.getElementById('searchInput');
+        const searchDropdown = document.getElementById('searchDropdown');
+
+        searchInput.addEventListener('input', (e) => {
+            if (e.target.value.length > 0) {
+                searchDropdown.classList.add('active');
+            } else {
+                searchDropdown.classList.remove('active');
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) {
+                searchDropdown.classList.remove('active');
+            }
+        });
+
+        // --- Drag and Drop Logic ---
+        const listContainer = document.getElementById('rankingList');
+        let draggedItem = null;
+
+        function renderList() {
+            listContainer.innerHTML = '';
+            initialData.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'rank-item flex items-center gap-6 py-8 border-b border-base-border cursor-grab relative overflow-hidden group bg-transparent';
+                li.draggable = true;
+                li.dataset.id = item.id;
+
+                // The massive background number
+                const num = document.createElement('span');
+                num.className = 'massive-number rank-number';
+                num.textContent = index + 1;
+                
+                li.innerHTML = `
+                    <div class="w-16 h-20 shrink-0 bg-base-light z-10 relative overflow-hidden hidden sm:block grayscale group-hover:grayscale-0 transition-all duration-500">
+                        <img src="${item.cover}" class="w-full h-full object-cover mix-blend-multiply opacity-80" alt="Cover">
+                    </div>
+                    <div class="flex-1 z-10">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h3 class="font-serif text-2xl text-base-black group-hover:text-accent transition-colors hover-underline inline-block">${item.title}</h3>
+                                <p class="text-xs text-base-mid mt-1">${item.author}</p>
+                            </div>
+                            <span class="text-xs font-medium bg-base-light px-2 py-1">Ch. ${item.ch}</span>
+                        </div>
+                        <div class="flex gap-2 mt-3">
+                            ${item.tags.map(tag => `<span class="mood-tag">${tag}</span>`).join('')}
+                        </div>
+                    </div>
+                    <div class="z-10 text-base-border group-hover:text-base-mid transition-colors px-2">
+                        <i class="ph ph-dots-six-vertical text-xl"></i>
+                    </div>
+                `;
+                li.appendChild(num); // Append number last so z-index rules apply cleanly
+                listContainer.appendChild(li);
+
+                // Add drag listeners
+                addDragEvents(li);
+            });
+        }
+
+        function addDragEvents(item) {
+            item.addEventListener('dragstart', function(e) {
+                draggedItem = this;
+                setTimeout(() => this.classList.add('dragging'), 0);
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            item.addEventListener('dragend', function() {
+                this.classList.remove('dragging');
+                draggedItem = null;
+                document.querySelectorAll('.rank-item').forEach(el => el.classList.remove('drag-over'));
+                updateNumbers(); // Recalculate large numbers based on new DOM order
+            });
+
+            item.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                
+                if (this !== draggedItem) {
+                    // Determine where to insert based on mouse position relative to element center
+                    const rect = this.getBoundingClientRect();
+                    const midY = rect.top + rect.height / 2;
+                    if (e.clientY < midY) {
+                        this.classList.add('drag-over');
+                        this.style.borderBottom = '';
+                    } else {
+                        this.classList.remove('drag-over');
+                        // Custom visual cue for bottom insert
+                    }
+                }
+            });
+
+            item.addEventListener('dragleave', function() {
+                this.classList.remove('drag-over');
+            });
+
+            item.addEventListener('drop', function(e) {
+                e.preventDefault();
+                if (this !== draggedItem) {
+                    const allItems = [...listContainer.querySelectorAll('.rank-item')];
+                    const draggedIdx = allItems.indexOf(draggedItem);
+                    const droppedIdx = allItems.indexOf(this);
+
+                    if (draggedIdx < droppedIdx) {
+                        this.parentNode.insertBefore(draggedItem, this.nextSibling);
+                    } else {
+                        this.parentNode.insertBefore(draggedItem, this);
+                    }
+                }
+                this.classList.remove('drag-over');
+            });
+        }
+
+        function updateNumbers() {
+            const items = listContainer.querySelectorAll('.rank-item');
+            items.forEach((item, index) => {
+                const numberEl = item.querySelector('.rank-number');
+                if (numberEl) {
+                    // Update text content with a slight delay for visual effect
+                    setTimeout(() => {
+                        numberEl.textContent = index + 1;
+                    }, 150);
+                }
+            });
+        }
+
+        // Initialize
+        renderList();
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hilly 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+        
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #87CEEB; font-family: 'Fredoka One', cursive; user-select: none; touch-action: none; }
+        canvas { display: block; width: 100%; height: 100%; }
+        
+        .ui-panel { position: absolute; pointer-events: none; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
+        .top-ui { top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; }
+        
+        .stat-box { background: rgba(0,0,0,0.4); padding: 8px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.2); margin-bottom: 8px; backdrop-filter: blur(4px); display: flex; align-items: center; gap: 10px; color: white; font-size: 1.2rem;}
+        
+        /* CSS Gas Can Icon */
+        .gas-icon { width: 18px; height: 22px; background: #ef4444; border-radius: 4px; position: relative; border: 2px solid #fff; box-sizing: border-box; }
+        .gas-icon::before { content: ''; position: absolute; top: -6px; left: 2px; width: 6px; height: 4px; background: #fff; border-radius: 2px 2px 0 0; }
+        .gas-icon::after { content: ''; position: absolute; top: 4px; left: 3px; width: 8px; height: 10px; border: 2px solid rgba(255,255,255,0.5); border-radius: 2px; box-sizing: border-box; }
+
+        .fuel-bar-container { width: 150px; height: 16px; background: #333; border-radius: 8px; overflow: hidden; border: 2px solid #fff; }
+        .fuel-bar { height: 100%; background: linear-gradient(90deg, #ef4444, #22c55e); width: 100%; transition: width 0.2s linear; }
+
+        .controls { position: absolute; bottom: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; pointer-events: auto; }
+        .pedal { width: 80px; height: 80px; background: rgba(255,255,255,0.2); border: 4px solid white; border-radius: 50%; color: white; font-size: 1rem; display: flex; justify-content: center; align-items: center; text-transform: uppercase; user-select: none; transition: transform 0.1s, background 0.1s; backdrop-filter: blur(4px); }
+        .pedal:active, .pedal.active { transform: scale(0.9); background: rgba(255,255,255,0.5); }
+        .gas-pedal { background: rgba(34, 197, 94, 0.4); border-color: #4ade80; }
+        .gas-pedal:active, .gas-pedal.active { background: rgba(34, 197, 94, 0.7); }
+        .brake-pedal { background: rgba(239, 68, 68, 0.4); border-color: #f87171; }
+        .brake-pedal:active, .brake-pedal.active { background: rgba(239, 68, 68, 0.7); }
+
+        .menu-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; z-index: 50; transition: opacity 0.3s; pointer-events: auto; }
+        .hidden { display: none !important; }
+        .btn { padding: 12px 32px; font-size: 1.5rem; background: #eab308; color: #422006; border: 4px solid #fef08a; border-radius: 16px; cursor: pointer; transition: transform 0.1s; font-family: inherit; margin-top: 20px; }
+        .btn:active { transform: scale(0.95); }
+
+        .floating-text { position: absolute; color: #fbbf24; font-size: 2rem; font-weight: bold; pointer-events: none; z-index: 100; animation: floatUp 1.5s ease-out forwards; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; left: 50%; top: 30%; transform: translate(-50%, -50%); }
+        @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1.2); } }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- UI Layer -->
+<div class="ui-panel top-ui">
+    <div>
+        <div class="stat-box text-yellow-400">
+            <span class="text-2xl">💰</span> <span id="ui-coins">0</span>
+        </div>
+        <div class="stat-box text-blue-300">
+            <span class="text-2xl">📏</span> <span id="ui-distance">0m</span>
+        </div>
+    </div>
+    <div class="flex flex-col items-end">
+        <div class="stat-box">
+            <div class="gas-icon"></div>
+            <div class="fuel-bar-container">
+                <div id="ui-fuel" class="fuel-bar"></div>
+            </div>
+        </div>
+        <div class="stat-box text-white text-sm" style="padding: 4px 10px;">
+            <span>Speed: <span id="ui-speed">0</span> km/h</span>
+        </div>
+    </div>
+</div>
+
+<div class="controls">
+    <div id="btn-brake" class="pedal brake-pedal">Brake</div>
+    <div id="btn-gas" class="pedal gas-pedal">Gas</div>
+</div>
+
+<!-- Menus -->
+<div id="startMenu" class="menu-overlay">
+    <h1 class="text-6xl text-yellow-400 mb-2 text-center" style="text-shadow: 4px 4px 0 #b45309;">Hilly 2</h1>
+    <p class="text-xl text-gray-300 mb-8 max-w-md text-center">Drive far, collect coins, and don't run out of fuel! Use arrow keys or touch pedals.</p>
+    <button id="btn-start" class="btn">PLAY NOW</button>
+</div>
+
+<div id="gameOverMenu" class="menu-overlay hidden">
+    <h1 id="go-title" class="text-6xl text-red-500 mb-2" style="text-shadow: 4px 4px 0 #7f1d1d;">OUT OF FUEL!</h1>
+    <div class="text-2xl mb-2">Distance: <span id="go-distance" class="text-blue-300">0</span>m</div>
+    <div class="text-2xl mb-8">Coins: <span id="go-coins" class="text-yellow-400">0</span></div>
+    <button id="btn-restart" class="btn">TRY AGAIN</button>
+</div>
+
+<script>
+// --- Audio System (Tone.js) ---
+const SoundFX = {
+    initialized: false, enginePlaying: false,
+    async init() {
+        if (this.initialized) return;
+        await Tone.start();
+        this.coinSynth = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }, volume: -5 }).toDestination();
+        this.fuelSynth = new Tone.PolySynth(Tone.Synth, { envelope: { attack: 0.05, decay: 0.2, sustain: 0.2, release: 0.5 }, volume: 0 }).toDestination();
+        this.crashSynth = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 10, oscillator: { type: 'square' }, envelope: { attack: 0.01, decay: 0.4, sustain: 0.01, release: 1.4 }, volume: 5 }).toDestination();
+        this.cheatSynth = new Tone.FMSynth({ modulationIndex: 12.22, envelope: { attack: 0.01, decay: 0.2 }, volume: -2 }).toDestination();
+        this.engineFilter = new Tone.Filter(250, "lowpass").toDestination();
+        this.engineSynth = new Tone.Synth({ oscillator: { type: 'sawtooth' }, envelope: { attack: 0.1, decay: 0.1, sustain: 1, release: 0.5 }, volume: -15 }).connect(this.engineFilter);
+        this.initialized = true;
+    },
+    playCoin() { if(this.initialized) this.coinSynth.triggerAttackRelease("E6", "16n"); },
+    playFuel() { if(this.initialized) this.fuelSynth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "8n"); },
+    playCrash() { if(this.initialized) this.crashSynth.triggerAttackRelease("C1", "1n"); },
+    playCheat() { if(this.initialized) this.cheatSynth.triggerAttackRelease("A5", "8n"); },
+    updateEngine(isAccelerating, speed) {
+        if (!this.initialized || gameState !== 'playing') {
+            if (this.enginePlaying) { this.engineSynth.triggerRelease(); this.enginePlaying = false; }
+            return;
+        }
+        let targetFreq = isAccelerating ? Math.min(40 + speed * 5, 180) : 35;
+        if (!this.enginePlaying) {
+            this.engineSynth.triggerAttack(targetFreq);
+            this.enginePlaying = true;
+        } else {
+            this.engineSynth.frequency.rampTo(targetFreq, isAccelerating ? 0.1 : 0.2);
+        }
+    }
+};
+
+// --- Game Engine Setup (Matter.js) ---
+const Engine = Matter.Engine,
+      Render = Matter.Render,
+      Runner = Matter.Runner,
+      Body = Matter.Body,
+      Bodies = Matter.Bodies,
+      Composite = Matter.Composite,
+      Constraint = Matter.Constraint,
+      Vector = Matter.Vector,
+      Events = Matter.Events;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width = window.innerWidth;
+let height = window.innerHeight;
+canvas.width = width; canvas.height = height;
+
+let engine, world, runner;
+let car = null;
+let terrainBodies = [];
+let collectibles = []; // {body, type}
+
+// Game State
+let gameState = 'start'; // start, playing, gameover
+let distance = 0;
+let maxDistance = 0;
+let coinsCollected = 0;
+let fuel = 100;
+let camera = { x: 0, y: 0 };
+
+// Controls
+let keys = { right: false, left: false };
+let touchControls = { gas: false, brake: false };
+
+// Generation constants
+const TERRAIN_SEGMENT_WIDTH = 150;
+let lastTerrainX = -500;
+let nextFuelSpawnDist = 2000;
+
+function initPhysics() {
+    if(engine) {
+        Matter.Runner.stop(runner);
+        Matter.Engine.clear(engine);
+    }
+    engine = Engine.create();
+    world = engine.world;
+    engine.gravity.y = 1.5; // Stronger gravity for snappy feel
+
+    // Collision Categories
+    const defaultCat = 0x0001, carCat = 0x0002, sensorCat = 0x0004;
+
+    // Create 2.5D Buggy
+    const cx = 0, cy = -200;
+    
+    // Chassis: slightly taller for buggy look
+    const chassis = Bodies.rectangle(cx, cy, 140, 35, { 
+        density: 0.003, friction: 0.5, restitution: 0.1,
+        collisionFilter: { category: carCat, mask: defaultCat | sensorCat }
+    });
+
+    // Wheels: High friction
+    const wheelA = Bodies.circle(cx - 55, cy + 30, 28, { 
+        density: 0.002, friction: 0.9, restitution: 0.1,
+        collisionFilter: { category: carCat, mask: defaultCat }
+    });
+    const wheelB = Bodies.circle(cx + 55, cy + 30, 28, { 
+        density: 0.002, friction: 0.9, restitution: 0.1,
+        collisionFilter: { category: carCat, mask: defaultCat }
+    });
+
+    // Suspension (Stiff springs)
+    const axelA = Constraint.create({
+        bodyA: chassis, pointA: { x: -55, y: 15 },
+        bodyB: wheelA,  pointB: { x: 0, y: 0 },
+        stiffness: 0.15, damping: 0.1, length: 20
+    });
+    const axelB = Constraint.create({
+        bodyA: chassis, pointA: { x: 55, y: 15 },
+        bodyB: wheelB,  pointB: { x: 0, y: 0 },
+        stiffness: 0.15, damping: 0.1, length: 20
+    });
+
+    car = { chassis, wheelA, wheelB, axelA, axelB };
+    Composite.add(world, [chassis, wheelA, wheelB, axelA, axelB]);
+
+    // Initial flat ground
+    addTerrainSegment(-500, 0, 1000, 0);
+    lastTerrainX = 500;
+
+    // Collision Events for Coins/Fuel
+    Events.on(engine, 'collisionStart', function(event) {
+        let pairs = event.pairs;
+        for (let i = 0; i < pairs.length; i++) {
+            let bodyA = pairs[i].bodyA;
+            let bodyB = pairs[i].bodyB;
+
+            let sensor = bodyA.isSensor ? bodyA : (bodyB.isSensor ? bodyB : null);
+            let vehiclePart = (!bodyA.isSensor) ? bodyA : (!bodyB.isSensor ? bodyB : null);
+
+            if (sensor && vehiclePart && vehiclePart.collisionFilter.category === carCat) {
+                let colObj = collectibles.find(c => c.body === sensor);
+                if (colObj && !colObj.collected) {
+                    colObj.collected = true;
+                    if(colObj.type === 'coin') {
+                        coinsCollected += 10;
+                        SoundFX.playCoin();
+                    } else if (colObj.type === 'fuel') {
+                        fuel = Math.min(100, fuel + 40);
+                        SoundFX.playFuel();
+                        showFloatingText("FUEL +40");
+                    }
+                    Composite.remove(world, sensor);
+                }
+            }
+        }
+    });
+
+    runner = Runner.create();
+    Runner.run(runner, engine);
+}
+
+function addTerrainSegment(x1, y1, width, y2) {
+    // We use a rotated rectangle to form the slope perfectly without internal gaps
+    let angle = Math.atan2(y2 - y1, width);
+    let length = Math.sqrt(width * width + (y2 - y1) * (y2 - y1));
+    let midX = x1 + width / 2;
+    let midY = y1 + (y2 - y1) / 2;
+    
+    // Thick block to prevent falling through
+    let ground = Bodies.rectangle(midX, midY + 200, length, 400, { 
+        isStatic: true, 
+        angle: angle, 
+        friction: 0.8,
+        collisionFilter: { category: 0x0001, mask: 0x0002 } // only collides with car
+    });
+    
+    terrainBodies.push({ body: ground, rightEdgeX: x1 + width });
+    Composite.add(world, ground);
+
+    // Procedural Collectibles Generation on this segment
+    if (x1 > 500) {
+        // Chance for coin arc
+        if (Math.random() < 0.4) {
+            let cx = x1 + width/2;
+            let cy = midY - 60; // Optimized height for easy collection
+            let coin = Bodies.circle(cx, cy, 15, { isStatic: true, isSensor: true, collisionFilter: { category: 0x0004, mask: 0x0002 }});
+            collectibles.push({ body: coin, type: 'coin', collected: false });
+            Composite.add(world, coin);
+        }
+
+        // Deterministic Fuel Generation
+        if (x1 > nextFuelSpawnDist) {
+            let fx = x1 + width/2;
+            let fy = midY - 70; // Sitting slightly above terrain
+            let gas = Bodies.rectangle(fx, fy, 30, 40, { isStatic: true, isSensor: true, collisionFilter: { category: 0x0004, mask: 0x0002 }});
+            collectibles.push({ body: gas, type: 'fuel', collected: false });
+            Composite.add(world, gas);
+            nextFuelSpawnDist += 2000; // Strictly every 2000m
+        }
+    }
+}
+
+function generateWorld() {
+    // Generate terrain ahead of camera
+    while (lastTerrainX < camera.x + width + 1000) {
+        let diff = (Math.random() * 2 - 1) * 80; // Roughness
+        let nextY = terrainBodies[terrainBodies.length-1].body.position.y - 200 + diff;
+        
+        // Add sweeping hills logic
+        let cycle = Math.sin(lastTerrainX / 1000) * 150;
+        nextY += cycle * 0.1;
+
+        addTerrainSegment(lastTerrainX, terrainBodies[terrainBodies.length-1].body.position.y - 200, TERRAIN_SEGMENT_WIDTH, nextY);
+        lastTerrainX += TERRAIN_SEGMENT_WIDTH;
+    }
+
+    // Cleanup old terrain to save memory
+    if (terrainBodies.length > 50) {
+        let old = terrainBodies.shift();
+        Composite.remove(world, old.body);
+    }
+    
+    // Cleanup old collectibles
+    collectibles = collectibles.filter(c => {
+        if (c.body.position.x < camera.x - 1000 || c.collected) {
+            if(!c.collected) Composite.remove(world, c.body);
+            return false;
+        }
+        return true;
+    });
+}
+
+function startGame() {
+    SoundFX.init();
+    distance = 0; maxDistance = 0; coinsCollected = 0; fuel = 100;
+    nextFuelSpawnDist = 2000;
+    gameState = 'playing';
+    document.getElementById('startMenu').classList.add('hidden');
+    document.getElementById('gameOverMenu').classList.add('hidden');
+    initPhysics();
+}
+
+function endGame(reason) {
+    gameState = 'gameover';
+    SoundFX.playCrash();
+    document.getElementById('go-title').innerText = reason;
+    document.getElementById('go-distance').innerText = Math.floor(maxDistance / 10);
+    document.getElementById('go-coins').innerText = coinsCollected;
+    document.getElementById('gameOverMenu').classList.remove('hidden');
+}
+
+function showFloatingText(text) {
+    let el = document.createElement('div');
+    el.className = 'floating-text';
+    el.innerText = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+}
+
+// --- Inputs ---
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+    if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+    
+    // Cheats
+    if (e.ctrlKey && gameState === 'playing') {
+        if (e.key.toLowerCase() === 'r') { fuel = 100; SoundFX.playCheat(); showFloatingText("Cheat: REFUEL!"); e.preventDefault(); }
+        if (e.key.toLowerCase() === 'e') { Body.setVelocity(car.chassis, {x: car.chassis.velocity.x + 20, y: car.chassis.velocity.y}); SoundFX.playCheat(); showFloatingText("Cheat: BOOST!"); e.preventDefault(); }
+        if (e.key.toLowerCase() === 'w') { Body.setVelocity(car.chassis, {x: car.chassis.velocity.x, y: -15}); SoundFX.playCheat(); showFloatingText("Cheat: FLY!"); e.preventDefault(); }
+        if (e.key.toLowerCase() === 't') { coinsCollected += 2000; SoundFX.playCheat(); showFloatingText("Cheat: +2000 COINS!"); e.preventDefault(); }
+    }
+});
+window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+    if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+});
+
+// Touch UI
+const btnGas = document.getElementById('btn-gas');
+const btnBrake = document.getElementById('btn-brake');
+btnGas.addEventListener('touchstart', (e)=>{ e.preventDefault(); touchControls.gas = true; btnGas.classList.add('active'); SoundFX.init(); });
+btnGas.addEventListener('touchend', (e)=>{ e.preventDefault(); touchControls.gas = false; btnGas.classList.remove('active'); });
+btnBrake.addEventListener('touchstart', (e)=>{ e.preventDefault(); touchControls.brake = true; btnBrake.classList.add('active'); SoundFX.init();});
+btnBrake.addEventListener('touchend', (e)=>{ e.preventDefault(); touchControls.brake = false; btnBrake.classList.remove('active'); });
+
+document.getElementById('btn-start').addEventListener('click', startGame);
+document.getElementById('btn-restart').addEventListener('click', startGame);
+
+window.addEventListener('resize', () => {
+    width = window.innerWidth; height = window.innerHeight;
+    canvas.width = width; canvas.height = height;
+});
+
+// --- Custom Renderer ---
+
+function drawParallaxBackground() {
+    // Sky gradient
+    let grd = ctx.createLinearGradient(0, 0, 0, height);
+    grd.addColorStop(0, "#4facfe");
+    grd.addColorStop(1, "#00f2fe");
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, width, height);
+
+    // Mountains (slow parallax)
+    ctx.fillStyle = "#8aa0b5";
+    for(let i=0; i<5; i++) {
+        let mx = ((i * 800) - (camera.x * 0.1)) % 4000;
+        if(mx < -800) mx += 4000;
+        ctx.beginPath();
+        ctx.moveTo(mx, height);
+        ctx.lineTo(mx + 400, height - 300);
+        ctx.lineTo(mx + 800, height);
+        ctx.fill();
+    }
+
+    // Pine Trees (medium parallax)
+    ctx.fillStyle = "#1e4d2b";
+    for(let i=0; i<10; i++) {
+        let tx = ((i * 300) - (camera.x * 0.3)) % 3000;
+        if(tx < -300) tx += 3000;
+        ctx.fillRect(tx + 40, height - 120, 20, 120); // trunk
+        ctx.beginPath();
+        ctx.moveTo(tx, height - 100);
+        ctx.lineTo(tx + 50, height - 250);
+        ctx.lineTo(tx + 100, height - 100);
+        ctx.fill();
+    }
+}
+
+function drawBuggy() {
+    if (!car) return;
+
+    ctx.save();
+    
+    // Draw Suspension springs
+    ctx.strokeStyle = '#aaa';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(car.chassis.position.x - 55, car.chassis.position.y + 15);
+    ctx.lineTo(car.wheelA.position.x, car.wheelA.position.y);
+    ctx.moveTo(car.chassis.position.x + 55, car.chassis.position.y + 15);
+    ctx.lineTo(car.wheelB.position.x, car.wheelB.position.y);
+    ctx.stroke();
+
+    // Draw Chassis (3D look)
+    ctx.translate(car.chassis.position.x, car.chassis.position.y);
+    ctx.rotate(car.chassis.angle);
+    
+    // Main Body
+    ctx.fillStyle = '#ea580c'; // Orange buggy
+    ctx.beginPath(); ctx.roundRect(-70, -17, 140, 34, 8); ctx.fill();
+    ctx.fillStyle = '#c2410c'; // darker side for depth
+    ctx.beginPath(); ctx.roundRect(-68, 5, 136, 12, 4); ctx.fill();
+    
+    // Engine block
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-60, -30, 30, 15);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-55, -35, 20, 5); // intake
+
+    // Roll Cage
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-20, -17);
+    ctx.lineTo(-10, -60);
+    ctx.lineTo(40, -60);
+    ctx.lineTo(60, -17);
+    ctx.stroke();
+    ctx.beginPath(); // Crossbar
+    ctx.moveTo(15, -60);
+    ctx.lineTo(35, -17);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Draw Wheels (3D knobby tires)
+    function drawWheel(wheelBody) {
+        ctx.save();
+        ctx.translate(wheelBody.position.x, wheelBody.position.y);
+        ctx.rotate(wheelBody.angle);
+        
+        // Background rim (creates 3D depth)
+        ctx.fillStyle = '#111';
+        ctx.beginPath(); ctx.arc(-4, 4, 28, 0, Math.PI * 2); ctx.fill();
+        
+        // Main tire
+        ctx.fillStyle = '#222';
+        ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+        
+        // Tread knobs
+        ctx.fillStyle = '#000';
+        for(let i=0; i<8; i++) {
+            ctx.save();
+            ctx.rotate((Math.PI * 2 / 8) * i);
+            ctx.fillRect(24, -5, 6, 10);
+            ctx.restore();
+        }
+
+        // Rim
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+        
+        ctx.restore();
+    }
+
+    drawWheel(car.wheelA);
+    drawWheel(car.wheelB);
+}
+
+function render() {
+    drawParallaxBackground();
+
+    ctx.save();
+    // Smooth camera follow
+    let targetCamX = car.chassis.position.x - width / 3;
+    let targetCamY = car.chassis.position.y - height / 2 + 100;
+    camera.x += (targetCamX - camera.x) * 0.1;
+    camera.y += (targetCamY - camera.y) * 0.1;
+    
+    ctx.translate(-camera.x, -camera.y);
+
+    // Draw Terrain
+    ctx.fillStyle = '#65a30d'; // Grass top
+    ctx.strokeStyle = '#4d7c0f';
+    ctx.lineWidth = 10;
+    for (let t of terrainBodies) {
+        let b = t.body;
+        ctx.save();
+        ctx.translate(b.position.x, b.position.y);
+        ctx.rotate(b.angle);
+        ctx.fillRect(-b.bounds.max.x/2, -200, b.bounds.max.x - b.bounds.min.x, 400); // simplify draw
+        
+        // We actually want a continuous path. Since we used rotated rects, we'll draw them natively.
+        ctx.beginPath();
+        let w = TERRAIN_SEGMENT_WIDTH * 1.1; // overlap to hide seams
+        ctx.rect(-w/2, -200, w, 400);
+        ctx.fillStyle = '#854d0e'; // Dirt
+        ctx.fill();
+        ctx.beginPath();
+        ctx.rect(-w/2, -200, w, 20); // Grass layer
+        ctx.fillStyle = '#65a30d';
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // Draw Collectibles
+    for (let c of collectibles) {
+        if (c.collected) continue;
+        ctx.save();
+        ctx.translate(c.body.position.x, c.body.position.y);
+        if (c.type === 'coin') {
+            ctx.fillStyle = '#fbbf24'; // Gold
+            ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#f59e0b'; // Inner shadow
+            ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.font = '16px "Fredoka One"'; ctx.textAlign='center'; ctx.textBaseline='middle';
+            ctx.fillText('$', 0, 2);
+        } else if (c.type === 'fuel') {
+            ctx.fillStyle = '#ef4444'; // Red Can
+            ctx.fillRect(-15, -20, 30, 40);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(-8, -25, 16, 5); // cap
+            ctx.strokeStyle = '#fff'; ctx.lineWidth=3;
+            ctx.strokeRect(-10, -10, 20, 20);
+            ctx.font = '12px "Fredoka One"'; ctx.textAlign='center'; ctx.textBaseline='middle';
+            ctx.fillText('GAS', 0, 0);
+        }
+        ctx.restore();
+    }
+
+    drawBuggy();
+
+    ctx.restore();
+}
+
+function updateUI() {
+    document.getElementById('ui-coins').innerText = coinsCollected;
+    document.getElementById('ui-distance').innerText = Math.floor(maxDistance / 10) + 'm';
+    document.getElementById('ui-fuel').style.width = Math.max(0, fuel) + '%';
+    
+    // Dynamic fuel color
+    document.getElementById('ui-fuel').style.background = fuel < 20 ? '#ef4444' : 'linear-gradient(90deg, #ef4444, #22c55e)';
+
+    let speed = Math.abs(car.chassis.velocity.x) * 5;
+    document.getElementById('ui-speed').innerText = Math.floor(speed);
+}
+
+// --- Main Game Loop ---
+function gameLoop() {
+    if (gameState === 'playing') {
+        let isGas = keys.right || touchControls.gas;
+        let isBrake = keys.left || touchControls.brake;
+        let speedMag = Vector.magnitude(car.chassis.velocity);
+
+        // Update Engine Audio
+        SoundFX.updateEngine(isGas || isBrake, speedMag);
+
+        // Physics Forces
+        if (isGas) {
+            Body.setAngularVelocity(car.wheelA, 0.4);
+            Body.setAngularVelocity(car.wheelB, 0.4);
+            fuel -= 0.05; // Fuel drain on gas
+        }
+        if (isBrake) {
+            Body.setAngularVelocity(car.wheelA, -0.4);
+            Body.setAngularVelocity(car.wheelB, -0.4);
+            fuel -= 0.05;
+        }
+
+        // Air Control (tilt chassis while in air)
+        if (isGas && speedMag > 2) {
+            Body.applyForce(car.chassis, car.chassis.position, {x: 0, y: -0.001}); // slight lift
+            Body.setAngularVelocity(car.chassis, car.chassis.angularVelocity - 0.01); // Tilt back
+        }
+        if (isBrake && speedMag > 2) {
+            Body.setAngularVelocity(car.chassis, car.chassis.angularVelocity + 0.01); // Tilt forward
+        }
+
+        // Base fuel drain
+        fuel -= 0.02;
+
+        // Check flips/crashes (if angle is upside down and touching ground)
+        if (Math.abs(car.chassis.angle) > Math.PI / 1.5) {
+            // Give brief window to recover, but if velocity is low, crash
+            if(speedMag < 1) endGame("NECK FLIP!");
+        }
+
+        if (fuel <= 0) endGame("OUT OF FUEL!");
+
+        // Track distance
+        let currentDist = car.chassis.position.x;
+        if (currentDist > maxDistance) {
+            maxDistance = currentDist;
+        }
+
+        generateWorld();
+    } else {
+        SoundFX.updateEngine(false, 0); // idle off
+    }
+
+    render();
+    if(gameState === 'playing') updateUI();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// Start visual loop immediately
+requestAnimationFrame(gameLoop);
+
+</script>
+</body>
+</html>

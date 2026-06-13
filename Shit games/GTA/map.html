@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Procedural Infinite Map Engine</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #0b0f19;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            background: rgba(30, 41, 59, 0.85);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #38bdf8;
+            backdrop-filter: blur(8px);
+            pointer-events: none;
+            width: 320px;
+        }
+        h1 { font-size: 1.25rem; color: #38bdf8; margin-bottom: 4px; font-weight: 700; }
+        p { font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px; }
+        .teleport-btn {
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            pointer-events: auto;
+            width: 100%;
+            transition: background 0.2s;
+        }
+        .teleport-btn:hover { background: #0284c7; }
+        .teleport-btn:active { background: #0369a1; }
+        .metric { font-family: monospace; color: #34d399; font-weight: bold; }
+    </style>
+    <!-- Include Three.js via UNPKG CDN -->
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+
+    <div id="ui-overlay">
+        <h1>PROXIMITY MAP GENERATOR</h1>
+        <p>Module 1 (3D Upgrade): Infinite Chunk-Loading</p>
+        <div style="font-size: 0.85rem; margin-bottom: 15px; line-height: 1.5;">
+            <div>Target Boundaries: <span class="metric">10km × 10km</span></div>
+            <div>Active Render Radius: <span class="metric">1,000m (1km)</span></div>
+            <div>Player Position: X: <span id="posX" class="metric">0</span>, Z: <span id="posZ" class="metric">0</span></div>
+            <div>Active Chunks: <span id="chunkCount" class="metric">0</span></div>
+        </div>
+        <button class="teleport-btn" id="moveBtn">Simulate Moving Forward (+150m)</button>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script>
+        // Simple Math-based pseudo-random 2D Noise generation fallback (Simulating Perlin Noise)
+        function ImprovedNoise() {
+            return {
+                noise: function (x, z) {
+                    // Layering multiple sine waves to generate organic procedural heights
+                    let e = 1.0 * Math.sin(x * 0.005) * Math.cos(z * 0.005) +
+                            0.5 * Math.sin(x * 0.02) * Math.sin(z * 0.01) +
+                            0.25 * Math.cos(x * 0.05) * Math.sin(z * 0.05);
+                    // Rescale output range
+                    return Math.max(-5, e * 35); 
+                }
+            };
+        }
+
+        const perlin = ImprovedNoise();
+
+        // System Constants 
+        const CHUNK_SIZE = 128;         // Size of each terrain slice grid block
+        const RENDER_RADIUS = 1000;    // 1km active loading zone circumference
+        const MAP_BOUNDS = 5000;       // Max limit tracking out to 10km bounds (-5000m to +5000m)
+
+        // State Machine
+        let scene, camera, renderer;
+        let activeChunks = new Map();
+        let playerPos = new THREE.Vector3(0, 0, 0);
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            // Initialize Scene Space
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+            scene.fog = new THREE.FogExp2(0x0f172a, 0.0006); // Smoothly fade distant chunks into dark sky
+
+            // Setup Camera Focus
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 1, 3000);
+            updateCameraPosition();
+
+            // WebGL Renderer Initialization
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Environmental Lights Setup
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+            scene.add(ambientLight);
+
+            const sunLight = new THREE.DirectionalLight(0xfef08a, 1.2);
+            sunLight.position.set(300, 500, 200);
+            scene.add(sunLight);
+
+            // Interaction Trigger Control
+            document.getElementById('moveBtn').addEventListener('click', () => {
+                playerPos.z -= 150; // Move player forward down the map axis grid
+                // Clamp coordinates to prevent player going past 10km boundaries
+                if(playerPos.z < -MAP_BOUNDS) playerPos.z = MAP_BOUNDS;
+                
+                updateCameraPosition();
+                manageDynamicTerrainChunks();
+            });
+
+            // Handle Resize Scalers
+            window.addEventListener('resize', onWindowResize);
+
+            // Initial World Creation Generation Phase
+            manageDynamicTerrainChunks();
+            animateLoop();
+        }
+
+        function updateCameraPosition() {
+            // Position camera slightly over and behind the imaginary active player vehicle tracking coordinate
+            camera.position.set(playerPos.x, playerPos.y + 110, playerPos.z + 180);
+            camera.lookAt(playerPos.x, playerPos.y, playerPos.z - 100);
+            
+            // Log real-time location out to HUD telemetry fields
+            document.getElementById('posX').innerText = Math.round(playerPos.x);
+            document.getElementById('posZ').innerText = Math.round(playerPos.z);
+        }
+
+        // Procedural Chunk Generator Engine Lifecycle
+        function manageDynamicTerrainChunks() {
+            // Calculate current center chunk ID coordinates matching player point grid
+            const currentChunkX = Math.floor(playerPos.x / CHUNK_SIZE);
+            const currentChunkZ = Math.floor(playerPos.z / CHUNK_SIZE);
+
+            // Calculate the total chunks needed to cover the 1km radius sphere distance
+            const chunksInRadius = Math.ceil(RENDER_RADIUS / CHUNK_SIZE);
+            const visibleChunkKeys = new Set();
+
+            for (let xOffset = -chunksInRadius; xOffset <= chunksInRadius; xOffset++) {
+                for (let zOffset = -chunksInRadius; zOffset <= chunksInRadius; zOffset++) {
+                    const cx = currentChunkX + xOffset;
+                    const cz = currentChunkZ + zOffset;
+                    
+                    // Verify actual geometric center coordinates of checking chunk target loop
+                    const worldX = cx * CHUNK_SIZE + (CHUNK_SIZE / 2);
+                    const worldZ = cz * CHUNK_SIZE + (CHUNK_SIZE / 2);
+
+                    // Check distance limits against 10km global scale constraints
+                    if (Math.abs(worldX) > MAP_BOUNDS || Math.abs(worldZ) > MAP_BOUNDS) continue;
+
+                    // Hypotenuse distance equation evaluating spherical 1km radius scope profile
+                    const distToPlayer = Math.sqrt(Math.pow(worldX - playerPos.x, 2) + Math.pow(worldZ - playerPos.z, 2));
+
+                    if (distToPlayer <= RENDER_RADIUS) {
+                        const chunkKey = `${cx},${cz}`;
+                        visibleChunkKeys.add(chunkKey);
+
+                        if (!activeChunks.has(chunkKey)) {
+                            // Target chunk doesn't exist yet, trigger active generation
+                            const newChunkMesh = buildChunkMesh(cx, cz);
+                            scene.add(newChunkMesh);
+                            activeChunks.set(chunkKey, newChunkMesh);
+                        }
+                    }
+                }
+            }
+
+            // Cleanup Loop: Cull chunks that have drifted outside the player's 1km radius zone
+            for (const [key, mesh] of activeChunks.entries()) {
+                if (!visibleChunkKeys.has(key)) {
+                    scene.remove(mesh);
+                    mesh.geometry.dispose();
+                    if (Array.isArray(mesh.material)) {
+                        mesh.material.forEach(mat => mat.dispose());
+                    } else {
+                        mesh.material.dispose();
+                    }
+                    activeChunks.delete(key);
+                }
+            }
+
+            document.getElementById('chunkCount').innerText = activeChunks.size;
+        }
+
+        // Build procedural terrain mesh, structures, roads, and river networks
+        function buildChunkMesh(cx, cz) {
+            const chunkGroup = new THREE.Group();
+
+            // 1. Terrain Grid Generation
+            const segments = 16; 
+            const geometry = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, segments, segments);
+            geometry.rotateX(-Math.PI / 2); // Tilt horizontal flat 
+
+            const positionAttribute = geometry.attributes.position;
+
+            for (let i = 0; i < positionAttribute.count; i++) {
+                const vertexX = positionAttribute.getX(i) + (cx * CHUNK_SIZE);
+                const vertexZ = positionAttribute.getZ(i) + (cz * CHUNK_SIZE);
+                
+                // Process elevation calculation output via procedural noise logic functions
+                let heightValue = perlin.noise(vertexX, vertexZ);
+                
+                //Carve horizontal structural path down map sector coordinates to process a flat central river bed
+                const riverCenterDist = Math.abs(vertexX - (150 * Math.sin(vertexZ * 0.003)));
+                if(riverCenterDist < 50) {
+                    heightValue = -6; // Drop lower to baseline grid values to fill water volumes later
+                }
+
+                positionAttribute.setY(i, heightValue);
+            }
+            geometry.computeVertexNormals();
+
+            // Stylized Low-Poly Ground Mat Color Palette Configuration
+            const terrainMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                roughness: 0.8,
+                metalness: 0.1,
+                flatShading: true // Gives that stylized "potato graphic" faceted look
+            });
+
+            const terrainMesh = new THREE.Mesh(geometry, terrainMat);
+            chunkGroup.add(terrainMesh);
+
+            // 2. Add Static Water Body Plane Blocks inside riverbeds
+            const waterGeometry = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE);
+            waterGeometry.rotateX(-Math.PI / 2);
+            const waterMat = new THREE.MeshStandardMaterial({
+                color: 0x0ea5e9,
+                transparent: true,
+                opacity: 0.65,
+                roughness: 0.2
+            });
+            const waterMesh = new THREE.Mesh(waterGeometry, waterMat);
+            waterMesh.position.set(cx * CHUNK_SIZE + CHUNK_SIZE/2, -3.5, cz * CHUNK_SIZE + CHUNK_SIZE/2);
+            chunkGroup.add(waterMesh);
+
+            // 3. Procedural Asset Scattering (Random structural features unique to specific chunks)
+            const seed = Math.sin(cx * 12.9898 + cz * 78.233) * 43758.5453;
+            const pseudoRand = (seed - Math.floor(seed));
+
+            // Generate stylized building towers on flat highlands
+            if (pseudoRand > 0.65 && Math.abs(cx) > 1) {
+                const bldgGeo = new THREE.BoxGeometry(20, 35 + (pseudoRand * 30), 20);
+                const bldgMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.3 });
+                const building = new THREE.Mesh(bldgGeo, bldgMat);
+                
+                const bx = (cx * CHUNK_SIZE) + CHUNK_SIZE / 4 + (pseudoRand * (CHUNK_SIZE / 2));
+                const bz = (cz * CHUNK_SIZE) + CHUNK_SIZE / 4 + (pseudoRand * (CHUNK_SIZE / 2));
+                
+                building.position.set(bx, 15, bz);
+                
+                // Add a neon accent roof box edge
+                const lineGeo = new THREE.BoxGeometry(20.5, 2, 20.5);
+                const lineMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+                const neonTrim = new THREE.Mesh(lineGeo, lineMat);
+                neonTrim.position.set(bx, 33 + (pseudoRand * 30), bz);
+                
+                chunkGroup.add(building);
+                chunkGroup.add(neonTrim);
+            }
+
+            // Scatter simple low-poly tree formations
+            if (pseudoRand < 0.4) {
+                for (let t = 0; t < 3; t++) {
+                    const treeGeo = new THREE.CylinderGeometry(0, 6, 14, 4);
+                    const treeMat = new THREE.MeshStandardMaterial({ color: 0x059669, flatShading: true });
+                    const tree = new THREE.Mesh(treeGeo, treeMat);
+                    
+                    const tx = (cx * CHUNK_SIZE) + 20 + (t * 25);
+                    const tz = (cz * CHUNK_SIZE) + 30 + (t * 15);
+                    const ty = perlin.noise(tx, tz);
+
+                    if (ty > 2) { // Only grow trees above water line limits
+                        tree.position.set(tx, ty + 7, tz);
+                        chunkGroup.add(tree);
+                    }
+                }
+            }
+
+            // Position entire combined chunk mesh center into its correct spot globally
+            terrainMesh.position.set(cx * CHUNK_SIZE + CHUNK_SIZE / 2, 0, cz * CHUNK_SIZE + CHUNK_SIZE / 2);
+
+            return chunkGroup;
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animateLoop() {
+            requestAnimationFrame(animateLoop);
+            
+            // Slowly cycle world colors slightly to give a clean low-poly atmosphere pulse
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
